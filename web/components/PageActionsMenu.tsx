@@ -29,15 +29,15 @@ import {
 } from "@/components/ui/popover";
 import { writeClipboard } from "@/lib/clipboard";
 import { readPageTitle, requestPageExport, requestPageText } from "@/lib/editor-events";
+import { pageToPdf } from "@/lib/export-pdf";
 import {
+  downloadBlob,
   downloadText,
   exportFileName,
   katexCssFromDocument,
-  openPrintWindow,
   pageIsEmpty,
   pageToHtml,
   pageToMarkdown,
-  printHtml,
 } from "@/lib/export-page";
 import { parsePageIcon } from "@/lib/page-icons";
 import { isGhostTitle } from "@/lib/page-title";
@@ -106,17 +106,11 @@ export function PageActionsMenu({
     if (exporting.current) return;
     exporting.current = true;
     setOpen(false);
-    const preview = kind === "pdf" ? openPrintWindow() : null;
-    if (kind === "pdf" && !preview) {
-      exporting.current = false;
-      setToast("Allow pop-ups to export a PDF");
-      return;
-    }
+    if (kind === "pdf") setToast("Preparing PDF…");
     try {
       const doc = await requestPageExport();
       const title = readPageTitle();
       if (!doc || (pageIsEmpty(doc) && isGhostTitle(title))) {
-        preview?.close();
         setToast(doc ? "This page is empty" : "This page is still opening");
         return;
       }
@@ -130,22 +124,20 @@ export function PageActionsMenu({
         setToast(`Downloaded ${name}`);
         return;
       }
+      if (kind === "pdf") {
+        const name = exportFileName(title, "pdf");
+        downloadBlob(name, await pageToPdf(doc, title, emoji));
+        setToast(`Downloaded ${name}`);
+        return;
+      }
+      const name = exportFileName(title, "html");
       const html = await pageToHtml(doc, title, {
         emoji,
         extraCss: katexCssFromDocument(),
       });
-      if (kind === "html") {
-        const name = exportFileName(title, "html");
-        downloadText(name, "text/html", html);
-        setToast(`Downloaded ${name}`);
-        return;
-      }
-      if (preview) {
-        await printHtml(preview, html);
-        setToast("Choose Save as PDF");
-      }
+      downloadText(name, "text/html", html);
+      setToast(`Downloaded ${name}`);
     } catch {
-      preview?.close();
       setToast("Couldn't export this page");
     } finally {
       exporting.current = false;

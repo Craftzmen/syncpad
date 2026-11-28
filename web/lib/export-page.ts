@@ -1,4 +1,98 @@
+import { common, createLowlight } from "lowlight";
+
 import { displayPageTitle, isGhostTitle } from "@/lib/page-title";
+
+const lowlight = createLowlight(common);
+
+export type CodeSpan = {
+  text: string;
+  classes: string[];
+};
+
+type HastNode = {
+  type?: string;
+  value?: string;
+  properties?: { className?: string | string[] };
+  children?: HastNode[];
+};
+
+function classNames(node: HastNode) {
+  const value = node.properties?.className;
+  if (Array.isArray(value)) return value.map(String);
+  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
+  return [];
+}
+
+function walkCode(node: HastNode, classes: string[], into: CodeSpan[]) {
+  if (node.type === "text") {
+    if (node.value) into.push({ text: node.value, classes });
+    return;
+  }
+  const next = node.type === "element" ? [...classes, ...classNames(node)] : classes;
+  for (const child of node.children ?? []) walkCode(child, next, into);
+}
+
+export function highlightCode(source: string, language: string): CodeSpan[] {
+  const code = source.replace(/\n$/, "");
+  if (!code) return [{ text: " ", classes: [] }];
+  const lang = language.trim().toLowerCase();
+  if (!lang || lang === "plaintext" || lang === "text" || lang === "none") {
+    return [{ text: code, classes: [] }];
+  }
+  try {
+    const tree = (
+      lowlight.registered(lang) ? lowlight.highlight(lang, code) : lowlight.highlightAuto(code)
+    ) as HastNode;
+    const spans: CodeSpan[] = [];
+    walkCode(tree, [], spans);
+    return spans.length ? spans : [{ text: code, classes: [] }];
+  } catch {
+    return [{ text: code, classes: [] }];
+  }
+}
+
+export function codeTokenStyle(classes: string[]) {
+  const set = new Set(classes);
+  if (set.has("hljs-comment") || set.has("hljs-quote")) return { color: "#6a737d", italics: true };
+  if (set.has("hljs-keyword") || set.has("hljs-selector-tag") || set.has("hljs-built_in")) {
+    return { color: "#d73a49" };
+  }
+  if (set.has("hljs-tag")) return { color: "#22863a" };
+  if (
+    set.has("hljs-name") ||
+    set.has("hljs-section") ||
+    set.has("hljs-selector-id") ||
+    set.has("hljs-selector-class") ||
+    set.has("hljs-title")
+  ) {
+    return { color: "#6f42c1" };
+  }
+  if (
+    set.has("hljs-string") ||
+    set.has("hljs-attr") ||
+    set.has("hljs-attribute") ||
+    set.has("hljs-template-tag") ||
+    set.has("hljs-template-variable") ||
+    set.has("hljs-regexp")
+  ) {
+    return { color: "#032f62" };
+  }
+  if (
+    set.has("hljs-number") ||
+    set.has("hljs-literal") ||
+    set.has("hljs-symbol") ||
+    set.has("hljs-bullet") ||
+    set.has("hljs-meta") ||
+    set.has("hljs-variable") ||
+    set.has("hljs-property")
+  ) {
+    return { color: "#005cc5" };
+  }
+  if (set.has("hljs-type") || set.has("hljs-params") || set.has("hljs-function")) {
+    return { color: "#e36209" };
+  }
+  return {};
+}
 
 export type ExportMark = {
   type: string;
@@ -68,6 +162,16 @@ function escapeHtml(value: string) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+function htmlHighlighted(source: string, language: string) {
+  return highlightCode(source, language)
+    .map((span) => {
+      const text = escapeHtml(span.text);
+      if (!span.classes.length) return text;
+      return `<span class="${span.classes.map(escapeHtml).join(" ")}">${text}</span>`;
+    })
+    .join("");
 }
 
 function escapeMarkdown(value: string) {
@@ -389,7 +493,7 @@ async function renderDiagram(source: string) {
       startOnLoad: false,
       securityLevel: "strict",
       theme: "neutral",
-      fontFamily: "Georgia, serif",
+      fontFamily: "Inter, sans-serif",
     });
     const id = `export-${Math.random().toString(36).slice(2, 10)}`;
     const rendered = await mermaid.render(id, trimmed);
@@ -434,7 +538,7 @@ async function htmlBlock(node: ExportNode): Promise<string> {
         language && language !== "plaintext"
           ? `<span class="lang">${escapeHtml(language)}</span>`
           : "";
-      return `<pre class="code">${label}<code>${escapeHtml(plain(node))}</code></pre>`;
+      return `<pre class="code">${label}<code>${htmlHighlighted(plain(node), language)}</code></pre>`;
     }
     case "horizontalRule":
       return "<hr>";
@@ -454,7 +558,7 @@ async function htmlBlock(node: ExportNode): Promise<string> {
       return `<video controls src="${escapeHtml(src)}"${widthStyle}>Video</video>`;
     }
     case "callout":
-      return `<aside class="callout"><span class="emoji">${escapeHtml(String(attr(node, "emoji") || "💡"))}</span><div>${await htmlChildren(node.content)}</div></aside>`;
+      return `<aside class="callout"><span class="callout-emoji">${escapeHtml(String(attr(node, "emoji") || "💡"))}</span><div>${await htmlChildren(node.content)}</div></aside>`;
     case "toggle": {
       const children = node.content ?? [];
       const summary = children[0] ? await htmlBlock(children[0]) : "<p>Toggle</p>";
@@ -553,46 +657,82 @@ async function htmlTable(node: ExportNode) {
 const DOCUMENT_CSS = `
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin: 0; background: #fff; color: #1c1c1c; font: 16px/1.6 Georgia, "Iowan Old Style", Palatino, serif; }
-article { max-width: 720px; margin: 0 auto; padding: 56px 28px 72px; }
-header h1 { margin: 0 0 28px; font-size: 40px; line-height: 1.15; letter-spacing: -0.03em; }
-.emoji { margin: 0 0 12px; font: 48px/1 sans-serif; }
-h1, h2, h3, h4, h5, h6 { line-height: 1.25; letter-spacing: -0.02em; margin: 1.4em 0 0.4em; }
-h1 { font-size: 32px; } h2 { font-size: 24px; } h3 { font-size: 20px; }
-p { margin: 0.4em 0; }
-a { color: #1d4ed8; }
-ul, ol { margin: 0.4em 0; padding-left: 1.4em; }
-li { margin: 0.15em 0; }
+body {
+  margin: 0;
+  background: #fff;
+  color: #37352f;
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+article { max-width: 816px; margin: 0 auto; padding: 64px 48px 120px; }
+@media (max-width: 700px) { article { padding: 40px 20px 80px; } }
+.page-icon, .callout-emoji {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-variant-emoji: emoji;
+  font-weight: 400;
+  line-height: 1;
+}
+.page-icon { margin: 0 0 24px; font-size: 62px; }
+header h1 {
+  margin: 0;
+  color: #37352f;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+h1, h2, h3, h4, h5, h6 { color: #37352f; line-height: 1.25; }
+h1 { margin: 2rem 0 0.5rem; font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
+h2 { margin: 1.5rem 0 0.5rem; font-size: 24px; font-weight: 600; letter-spacing: -0.025em; }
+h3 { margin: 1rem 0 0.25rem; font-size: 20px; font-weight: 600; }
+h4, h5, h6 { margin: 0.8rem 0 0.25rem; font-size: 16px; font-weight: 600; }
+p { margin: 1px 0; }
+a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+ul, ol { margin: 2px 0; padding-left: 1.5rem; }
+li { margin: 0; padding: 1px 0; }
 ul.tasks { list-style: none; padding-left: 0; }
-ul.tasks > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }
-.box { width: 16px; height: 16px; margin-top: 4px; border: 1.5px solid #b5b5b5; border-radius: 4px; font: 12px/16px sans-serif; text-align: center; }
+ul.tasks > li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; align-items: flex-start; }
+.box { width: 16px; height: 16px; margin-top: 3px; border: 1.5px solid #b5b5b5; border-radius: 4px; font: 12px/16px Inter, sans-serif; text-align: center; }
 .task.done .box { background: #2383e2; border-color: #2383e2; color: #fff; }
-blockquote { margin: 0.8em 0; padding-left: 14px; border-left: 3px solid #d8d8d8; color: #444; }
-pre.code { position: relative; margin: 0.8em 0; padding: 12px 16px; overflow: auto; border-radius: 8px; background: #f6f5f4; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; }
-.lang { position: absolute; top: 8px; right: 10px; color: #888; font-size: 11px; text-transform: uppercase; }
-code { font: 0.92em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-p code, li code { padding: 0 0.25em; border-radius: 4px; background: #f3f3f1; }
-hr { margin: 1.4em 0; border: 0; border-top: 1px solid #e6e6e6; }
-img, video, svg { max-width: 100%; height: auto; }
-figure.media, video { margin: 0.8em 0; }
-figure.diagram { margin: 1em 0; overflow: auto; }
-aside.callout { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; margin: 0.8em 0; padding: 12px 14px; border-radius: 8px; background: #f7f6f3; }
-details.toggle { margin: 0.6em 0; }
+blockquote { margin: 2px 0; padding-left: 0.9rem; border-left: 2px solid rgba(55, 53, 47, 0.2); color: rgba(55, 53, 47, 0.75); }
+pre.code { position: relative; margin: 4px 0; padding: 12px 16px; overflow: auto; border-radius: 4px; background: #f7f6f3; color: #37352f; font: 13.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; tab-size: 2; }
+pre.code .hljs-comment, pre.code .hljs-quote { color: #6a737d; font-style: italic; }
+pre.code .hljs-keyword, pre.code .hljs-selector-tag, pre.code .hljs-built_in { color: #d73a49; }
+pre.code .hljs-tag { color: #22863a; }
+pre.code .hljs-name, pre.code .hljs-title, pre.code .hljs-section, pre.code .hljs-selector-id, pre.code .hljs-selector-class { color: #6f42c1; }
+pre.code .hljs-string, pre.code .hljs-attr, pre.code .hljs-attribute, pre.code .hljs-template-tag, pre.code .hljs-template-variable, pre.code .hljs-regexp { color: #032f62; }
+pre.code .hljs-number, pre.code .hljs-literal, pre.code .hljs-symbol, pre.code .hljs-bullet, pre.code .hljs-meta, pre.code .hljs-variable, pre.code .hljs-property { color: #005cc5; }
+pre.code .hljs-type, pre.code .hljs-params, pre.code .hljs-function { color: #e36209; }
+.lang { position: absolute; top: 8px; right: 10px; color: rgba(55, 53, 47, 0.45); font-family: Inter, sans-serif; font-size: 11px; text-transform: uppercase; }
+code { font: 0.9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+p code, li code { padding: 0.1em 0.3em; border-radius: 4px; background: rgba(55, 53, 47, 0.08); }
+hr { margin: 8px 0; border: 0; border-top: 1px solid rgba(55, 53, 47, 0.16); }
+img { max-width: 100%; height: auto; margin: 4px 0; border-radius: 4px; }
+video, svg { max-width: 100%; height: auto; }
+figure.media, video { margin: 4px 0; }
+figure.diagram { margin: 4px 0; overflow: auto; }
+aside.callout { display: flex; gap: 8px; margin: 4px 0; border-radius: 6px; background: #f7f6f3; padding: 10px 12px; }
+.callout-emoji { flex: none; font-size: 18px; line-height: 1.4; }
+aside.callout > div { min-width: 0; flex: 1; }
+aside.callout p { margin: 1px 0; }
+details.toggle { margin: 2px 0; }
 details.toggle summary { cursor: pointer; }
-a.bookmark { display: block; margin: 0.8em 0; padding: 12px 14px; border: 1px solid #ececec; border-radius: 8px; color: inherit; text-decoration: none; }
-a.bookmark span { display: block; color: #777; font-size: 13px; }
-nav.toc { margin: 0.8em 0 1.2em; padding: 12px 14px; border-radius: 8px; background: #fafafa; }
-nav.toc p { margin: 0 0 6px; color: #777; font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+a.bookmark { display: block; margin: 4px 0; padding: 12px 14px; border: 1px solid rgba(55, 53, 47, 0.09); border-radius: 8px; color: inherit; text-decoration: none; }
+a.bookmark span { display: block; color: rgba(55, 53, 47, 0.55); font-size: 13px; }
+nav.toc { margin: 4px 0 12px; padding: 12px 14px; border-radius: 8px; background: #f7f6f3; }
+nav.toc p { margin: 0 0 6px; color: rgba(55, 53, 47, 0.55); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
 nav.toc ul { list-style: none; padding: 0; }
-table { width: 100%; margin: 0.8em 0; border-collapse: collapse; font-size: 15px; }
-th, td { padding: 8px 10px; border: 1px solid #e6e6e6; vertical-align: top; text-align: left; }
-th { background: #f7f7f5; }
-.math-block { margin: 0.8em 0; overflow: auto; }
-mark { padding: 0 0.15em; border-radius: 3px; background: #fde68a; }
+nav.toc a { text-decoration: none; }
+table { width: 100%; margin: 4px 0; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 8px 10px; border: 1px solid rgba(55, 53, 47, 0.12); vertical-align: top; text-align: left; }
+th { background: #f7f6f3; font-weight: 600; }
+.math-block { margin: 4px 0; overflow: auto; }
+mark { padding: 0 0.1em; border-radius: 2px; background: #fbf3db; }
 @page { margin: 16mm 16mm 18mm; }
 @media print {
   article { max-width: none; padding: 0; }
-  a { text-decoration: none; }
   pre.code, table, figure, aside, blockquote, img { break-inside: avoid; }
 }
 `;
@@ -607,7 +747,7 @@ export async function pageToHtml(
     const body = await htmlChildren(doc.type === "doc" ? doc.content : [doc]);
     const name = isGhostTitle(title) ? "Page" : displayPageTitle(title);
     const emoji = options?.emoji?.trim()
-      ? `<p class="emoji">${escapeHtml(options.emoji.trim())}</p>`
+      ? `<p class="page-icon">${escapeHtml(options.emoji.trim())}</p>`
       : "";
     const heading = isGhostTitle(title) ? "" : `<h1>${escapeHtml(name)}</h1>`;
     return `<!DOCTYPE html>
@@ -616,6 +756,9 @@ export async function pageToHtml(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(name)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,600;0,700;1,400;1,700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.18.10/dist/katex.min.css">
 <style>${DOCUMENT_CSS}
 ${options?.extraCss ?? ""}</style>
@@ -650,36 +793,16 @@ export function katexCssFromDocument() {
 }
 
 export function downloadText(filename: string, mime: string, body: string) {
-  const blob = new Blob([body], { type: `${mime};charset=utf-8` });
+  downloadBlob(filename, new Blob([body], { type: `${mime};charset=utf-8` }));
+}
+
+export function downloadBlob(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  document.body.appendChild(link);
   link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function openPrintWindow() {
-  const child = window.open("", "_blank");
-  if (!child) return null;
-  child.document.open();
-  child.document.write(
-    `<!DOCTYPE html><title>Preparing PDF…</title><body style="margin:0;padding:48px;font:15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;color:#37352f"><p>Preparing your PDF…</p></body>`,
-  );
-  child.document.close();
-  return child;
-}
-
-export async function printHtml(child: Window, html: string) {
-  child.document.open();
-  child.document.write(html);
-  child.document.close();
-  const images = [...child.document.images];
-  await Promise.race([
-    Promise.all(images.map((image) => image.decode().catch(() => undefined))),
-    new Promise((resolve) => window.setTimeout(resolve, 4000)),
-  ]);
-  child.focus();
-  child.print();
-  child.addEventListener("afterprint", () => child.close());
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }

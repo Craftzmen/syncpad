@@ -9,6 +9,7 @@ import {
   FileText,
   Files,
   Home,
+  LayoutTemplate,
   LogOut,
   PanelLeft,
   Pencil,
@@ -112,6 +113,12 @@ export function AppSidebar({
             onClick={createDoc}
             disabled={creating}
           />
+          <RailButton
+            icon={LayoutTemplate}
+            label="Templates"
+            href="/dashboard/templates"
+            active={pathname.startsWith("/dashboard/templates")}
+          />
           <RailButton icon={Search} label="Search" onClick={onSearch} />
           <RailButton
             icon={Home}
@@ -200,13 +207,23 @@ export function AppSidebar({
 
           <button
             type="button"
-            onClick={createDoc}
+            onClick={() => void createDoc()}
             disabled={creating}
             className="mx-2 flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] hover:bg-black/[0.04] disabled:opacity-50"
           >
             <SquarePen className="size-4 text-[#0d0d0d]/80" strokeWidth={1.75} />
             {creating ? "Creating…" : "New page"}
           </button>
+          <Link
+            href="/dashboard/templates"
+            className={cn(
+              "mx-2 flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] hover:bg-black/[0.04]",
+              pathname.startsWith("/dashboard/templates") && "bg-black/[0.06]",
+            )}
+          >
+            <LayoutTemplate className="size-4 text-[#0d0d0d]/80" strokeWidth={1.75} />
+            Templates
+          </Link>
 
           <nav className="mt-3 min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-2 pb-3">
             {favorites.length > 0 ? (

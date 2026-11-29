@@ -12,6 +12,7 @@ import {
 
 import { AppSidebar } from "@/components/AppSidebar";
 import { CommandPalette } from "@/components/CommandPalette";
+import { pageTemplate } from "@/lib/templates";
 import {
   mergeServerDocs,
   rememberAdded,
@@ -32,7 +33,7 @@ export type SidebarDoc = {
 
 const WorkspaceContext = createContext<{
   docs: SidebarDoc[];
-  createDoc: () => Promise<void>;
+  createDoc: (templateId?: string) => Promise<void>;
   rememberDoc: (doc: SidebarDoc) => void;
   forgetDoc: (id: string) => void;
   patchDoc: (id: string, partial: Partial<SidebarDoc>) => void;
@@ -71,15 +72,17 @@ export function WorkspaceShell({
     setDocs(mergeServerDocs(documents));
   }, [documents]);
 
-  async function createDoc() {
+  async function createDoc(templateId?: string) {
     if (creatingRef.current) return;
+    const starter = typeof templateId === "string" ? pageTemplate(templateId) : null;
+    if (typeof templateId === "string" && !starter) return;
     creatingRef.current = true;
     setCreating(true);
     const id = crypto.randomUUID();
     const optimistic: SidebarDoc = {
       id,
-      title: "New page",
-      icon: null,
+      title: starter?.title ?? "New page",
+      icon: starter?.icon ?? null,
       isFavorite: false,
       isPinned: false,
       shared: false,
@@ -88,18 +91,20 @@ export function WorkspaceShell({
     rememberAdded(optimistic);
     setDocs((current) => [optimistic, ...current.filter((item) => item.id !== id)]);
     setCommandOpen(false);
-    router.push(`/doc/${id}`);
+    if (!starter) router.push(`/doc/${id}`);
     try {
       const res = await fetch("/api/documents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
+        body: JSON.stringify(starter ? { id, template: starter.id } : { id }),
       });
       if (!res.ok) {
         rememberRemoved(id);
         setDocs((current) => current.filter((item) => item.id !== id));
-        router.push("/dashboard");
+        if (!starter) router.push("/dashboard");
+        return;
       }
+      if (starter) router.push(`/doc/${id}`);
     } finally {
       creatingRef.current = false;
       setCreating(false);

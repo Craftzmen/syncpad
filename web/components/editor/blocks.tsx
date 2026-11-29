@@ -10,10 +10,11 @@ import {
   type ReactNodeViewProps,
 } from "@tiptap/react";
 import { common, createLowlight } from "lowlight";
-import { Check, ChevronRight, Copy } from "lucide-react";
+import { Check, ChevronDown, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { cn } from "@/lib/utils";
+import "./toggle.css";
 
 export const lowlight = createLowlight(common);
 
@@ -389,8 +390,40 @@ export const Callout = Node.create({
   },
 });
 
-function ToggleView({ node, updateAttributes }: ReactNodeViewProps) {
+export function focusToggleSummary(editor: Editor) {
+  const $from = editor.state.selection.$from;
+  for (let depth = $from.depth; depth > 0; depth -= 1) {
+    if ($from.node(depth).type.name !== "toggle") continue;
+    const first = $from.node(depth).firstChild;
+    if (!first?.isTextblock) return;
+    editor.chain().setTextSelection($from.start(depth) + 1).focus().run();
+    return;
+  }
+  const before = $from.nodeBefore;
+  if (before?.type.name !== "toggle" || !before.firstChild?.isTextblock) return;
+  editor.chain().setTextSelection($from.pos - before.nodeSize + 2).focus().run();
+}
+
+function ToggleView({ node, editor, getPos, updateAttributes }: ReactNodeViewProps) {
   const open = node.attrs.open !== false;
+
+  useEffect(() => {
+    if (!editor.isEditable) return;
+    const pos = getPos();
+    if (typeof pos !== "number") return;
+    const current = editor.state.doc.nodeAt(pos);
+    if (!current || current.type.name !== "toggle" || current.childCount < 2) return;
+    const first = current.firstChild;
+    if (!first?.isTextblock || first.content.size > 0) return;
+    let later = false;
+    current.forEach((child, _offset, index) => {
+      if (index > 0 && child.textContent.length > 0) later = true;
+    });
+    if (!later) return;
+    const from = pos + 1;
+    editor.view.dispatch(editor.state.tr.delete(from, from + first.nodeSize));
+  }, [editor, getPos, node]);
+
   return (
     <NodeViewWrapper
       className={cn("toggle-block", open && "is-open")}
@@ -401,11 +434,15 @@ function ToggleView({ node, updateAttributes }: ReactNodeViewProps) {
         type="button"
         className="toggle-chevron"
         contentEditable={false}
+        aria-expanded={open}
         aria-label={open ? "Collapse toggle" : "Expand toggle"}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => updateAttributes({ open: !open })}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          updateAttributes({ open: !open });
+        }}
       >
-        <ChevronRight className={cn("size-4", open && "rotate-90")} />
+        <ChevronDown className="toggle-caret" strokeWidth={2} />
       </button>
       <NodeViewContent className="toggle-body" />
     </NodeViewWrapper>

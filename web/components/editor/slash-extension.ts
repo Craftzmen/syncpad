@@ -2,7 +2,8 @@ import { Extension } from "@tiptap/core";
 import type { Editor, JSONContent, Range } from "@tiptap/core";
 import Suggestion from "@tiptap/suggestion";
 
-import { insertMermaid } from "@/components/editor/blocks";
+import { focusToggleSummary, insertMermaid } from "@/components/editor/blocks";
+import { defaultBoardJson } from "@/lib/kanban";
 import { askImage, askText, askVideo } from "@/components/editor/editor-prompt";
 
 export type SlashGroup = "Suggested" | "Basic blocks" | "Media" | "Advanced";
@@ -23,7 +24,7 @@ export function setSlashKeyHandler(
   slashKeyHandler = handler;
 }
 
-function placeContent(editor: Editor, range: Range, node: JSONContent, block: boolean) {
+function placeContent(editor: Editor, range: Range, node: JSONContent | JSONContent[], block: boolean) {
   if (!block) {
     editor.chain().focus().insertContentAt(range, node).run();
     return;
@@ -124,6 +125,7 @@ export const defaultSlashItems: SlashCommandItem[] = [
           content: [blockContent(), blockContent()],
         })
         .run();
+      focusToggleSummary(editor);
     },
   },
   {
@@ -198,6 +200,22 @@ export const defaultSlashItems: SlashCommandItem[] = [
         }
         placeContent(editor, range, { type: "bookmark", attrs: { href, title } }, true);
       });
+    },
+  },
+  {
+    title: "Kanban board",
+    description: "Columns of cards you can move",
+    group: "Advanced",
+    command: (editor, range) => {
+      placeContent(
+        editor,
+        range,
+        [
+          { type: "kanban", attrs: { board: defaultBoardJson() } },
+          { type: "paragraph" },
+        ],
+        true,
+      );
     },
   },
   {

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   ChevronRight,
+  Kanban,
   Code,
   Heading1,
   Heading2,
@@ -46,6 +47,7 @@ const ICONS: Record<string, typeof Type> = {
   Video,
   Bookmark,
   Table,
+  "Kanban board": Kanban,
   "Inline equation": Sigma,
   "Block equation": Sigma,
   Mermaid: Workflow,
@@ -123,9 +125,14 @@ export function SlashMenu({
   }, [items]);
 
   useEffect(() => {
-    const active = listRef.current?.querySelector<HTMLElement>("[data-active='true']");
-    active?.scrollIntoView({ block: "nearest" });
-  }, [index, open]);
+    const list = listRef.current;
+    const active = list?.querySelector<HTMLElement>("[data-active='true']");
+    if (!list || !active) return;
+    const listRect = list.getBoundingClientRect();
+    const itemRect = active.getBoundingClientRect();
+    if (itemRect.top < listRect.top) list.scrollTop -= listRect.top - itemRect.top;
+    else if (itemRect.bottom > listRect.bottom) list.scrollTop += itemRect.bottom - listRect.bottom;
+  }, [index, open, items]);
 
   if (!open || !position) return null;
 
@@ -139,16 +146,17 @@ export function SlashMenu({
   const spaceAbove = position.top - margin;
   const openAbove = spaceBelow < 240 && spaceAbove > spaceBelow;
   const maxHeight = Math.max(160, Math.min(440, openAbove ? spaceAbove : spaceBelow));
-  const top = openAbove
-    ? Math.max(margin, position.top - maxHeight - 6)
-    : position.bottom + 6;
+  // Above the caret, pin the bottom edge so a shorter result list stays next to the cursor.
+  const style = openAbove
+    ? { bottom: Math.max(margin, window.innerHeight - position.top + 6), left, maxHeight }
+    : { top: position.bottom + 6, left, maxHeight };
 
   let cursor = -1;
 
   return (
     <div
       className="fixed z-50 flex w-[320px] flex-col overflow-hidden rounded-xl border border-black/10 bg-white text-[#37352f] shadow-[0_8px_28px_rgba(0,0,0,0.12)]"
-      style={{ top, left, maxHeight }}
+      style={style}
     >
       <div className="shrink-0 border-b border-black/5 px-3 py-2">
         <p className="text-sm text-[#37352f]/80">

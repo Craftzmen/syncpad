@@ -1,5 +1,6 @@
 import { common, createLowlight } from "lowlight";
 
+import { parseBoard } from "@/lib/kanban";
 import { displayPageTitle, isGhostTitle } from "@/lib/page-title";
 
 const lowlight = createLowlight(common);
@@ -113,6 +114,7 @@ const ATOMS = new Set([
   "youtube",
   "horizontalRule",
   "bookmark",
+  "kanban",
   "mermaid",
   "toc",
   "blockMath",
@@ -281,6 +283,8 @@ function renderBlock(node: ExportNode): string {
       return quote(`${String(attr(node, "emoji") || "💡")} ${renderBlocks(node.content)}`.trim());
     case "toggle":
       return renderToggle(node);
+    case "kanban":
+      return renderKanban(node);
     case "bookmark":
       return markdownLink(
         String(attr(node, "title") || attr(node, "href") || "Bookmark"),
@@ -368,6 +372,42 @@ function renderListItem(item: ExportNode, ordered: boolean, task: boolean, numbe
     });
   });
   return lines.join("\n");
+}
+
+function renderKanbanCard(card: ReturnType<typeof parseBoard>[number]["cards"][number]) {
+  const title = card.title || "Untitled";
+  const meta = [card.priority, card.due, card.assignee, ...card.labels].filter(Boolean).join(", ");
+  const line = meta ? `- ${title} (${meta})` : `- ${title}`;
+  return card.description ? `${line}\n  ${card.description.replace(/\n/g, "\n  ")}` : line;
+}
+
+function htmlKanbanCard(card: ReturnType<typeof parseBoard>[number]["cards"][number]) {
+  const title = escapeHtml(card.title || "Untitled");
+  const meta = [card.priority, card.due, card.assignee, ...card.labels].filter(Boolean);
+  const details = card.description
+    ? `<p>${escapeHtml(card.description)}</p>`
+    : "";
+  const aside = meta.length ? `<small>${escapeHtml(meta.join(" · "))}</small>` : "";
+  return `<li><strong>${title}</strong>${aside}${details}</li>`;
+}
+
+function renderKanban(node: ExportNode) {
+  return parseBoard(attr(node, "board"))
+    .map((column) => {
+      const cards = column.cards.map((card) => renderKanbanCard(card)).join("\n");
+      return `**${column.title || "Untitled"}**\n\n${cards || "- "}`;
+    })
+    .join("\n\n");
+}
+
+function htmlKanban(node: ExportNode) {
+  const columns = parseBoard(attr(node, "board"))
+    .map((column) => {
+      const items = column.cards.map((card) => htmlKanbanCard(card)).join("");
+      return `<section><h3>${escapeHtml(column.title || "Untitled")}</h3><ul>${items}</ul></section>`;
+    })
+    .join("");
+  return `<div class="kanban">${columns}</div>`;
 }
 
 function renderToggle(node: ExportNode) {
@@ -566,6 +606,8 @@ async function htmlBlock(node: ExportNode): Promise<string> {
       const open = attr(node, "open") !== false;
       return `<details class="toggle"${open ? " open" : ""}><summary>${summary}</summary>${rest}</details>`;
     }
+    case "kanban":
+      return htmlKanban(node);
     case "bookmark": {
       const href = safeUrl(attr(node, "href"));
       const title = escapeHtml(String(attr(node, "title") || href || "Bookmark"));
@@ -717,6 +759,10 @@ aside.callout { display: flex; gap: 8px; margin: 4px 0; border-radius: 6px; back
 .callout-emoji { flex: none; font-size: 18px; line-height: 1.4; }
 aside.callout > div { min-width: 0; flex: 1; }
 aside.callout p { margin: 1px 0; }
+.kanban { display: flex; gap: 12px; margin: 8px 0; overflow-x: auto; }
+.kanban section { min-width: 160px; flex: 1; border-radius: 10px; background: #f7f6f3; padding: 8px 10px; }
+.kanban h3 { margin: 0 0 6px; font-size: 13px; }
+.kanban ul { margin: 0; padding-left: 1.1rem; }
 details.toggle { margin: 2px 0; }
 details.toggle summary { cursor: pointer; }
 a.bookmark { display: block; margin: 4px 0; padding: 12px 14px; border: 1px solid rgba(55, 53, 47, 0.09); border-radius: 8px; color: inherit; text-decoration: none; }

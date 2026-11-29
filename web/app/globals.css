@@ -702,26 +702,6 @@
     flex: 1;
   }
 
-  .tiptap.notion-editor .toggle-block {
-    position: relative;
-    margin: 2px 0;
-    padding-left: 1.35rem;
-  }
-
-  .tiptap.notion-editor .toggle-chevron {
-    position: absolute;
-    top: 2px;
-    left: 0;
-    display: flex;
-    border: 0;
-    background: transparent;
-    color: rgba(55, 53, 47, 0.55);
-  }
-
-  .tiptap.notion-editor .toggle-block:not(.is-open) .toggle-body > :not(:first-child) {
-    display: none;
-  }
-
   .tiptap.notion-editor .bookmark-block {
     margin: 4px 0;
   }

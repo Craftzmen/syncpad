@@ -22,12 +22,15 @@ import "katex/dist/katex.min.css";
 import {
   Bookmark,
   Callout,
+  focusToggleSummary,
   insertMermaid,
   Mermaid,
   SyncCodeBlock,
   TableOfContents,
   ToggleBlock,
 } from "@/components/editor/blocks";
+import { BoardPeopleProvider } from "@/components/editor/board-people";
+import { Kanban } from "@/components/editor/kanban";
 import { MediaDrop, NotionImage, NotionYoutube, Video } from "@/components/editor/media";
 import { createSlashExtension } from "@/components/editor/slash-extension";
 import { SelectionWash } from "@/components/editor/SelectionWash";
@@ -191,6 +194,7 @@ function applyInsert(editor: TiptapEditor, kind: InsertKind) {
         content: [{ type: "paragraph" }, { type: "paragraph" }],
       })
       .run();
+    focusToggleSummary(editor);
   } else if (kind === "callout") {
     chain
       .insertContent({
@@ -292,6 +296,7 @@ function CollabEditor({ docId, session }: InnerProps) {
       Bookmark,
       Callout,
       ToggleBlock,
+      Kanban,
       Mermaid,
       TableOfContents,
       Link.configure({ openOnClick: false, autolink: true }),
@@ -572,7 +577,12 @@ function CollabEditor({ docId, session }: InnerProps) {
   }, [editor, role, session.provider]);
 
   return (
-    <>
+    <BoardPeopleProvider
+      docId={docId}
+      userId={session.userId}
+      name={session.name}
+      image={session.image ?? null}
+    >
       <SlashMenu
         open={slashOpen}
         position={slashPosition}
@@ -599,7 +609,7 @@ function CollabEditor({ docId, session }: InnerProps) {
         <EditorContent editor={editor} />
         {editor ? <SelectionWash editor={editor} frame={frame} /> : null}
       </div>
-    </>
+    </BoardPeopleProvider>
   );
 }
 
@@ -653,8 +663,8 @@ export default function Editor({
         const response = await fetch(`/api/documents/${docId}/state`, { cache: "no-store" });
         if (!response.ok) return;
         const body = (await response.json()) as { state?: string | null };
-        if (cancelled || !body.state) return;
-        openSession(docId, bootstrap, body.state);
+        if (cancelled) return;
+        if (body.state) openSession(docId, bootstrap, body.state);
         ready();
       } catch {
         ready();

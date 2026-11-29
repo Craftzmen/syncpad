@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { FileText, Home, Pin, Plus, Star, Trash2, Users } from "lucide-react";
+import { FileText, Home, LayoutTemplate, Pin, Plus, Star, Trash2, Users } from "lucide-react";
 
 import { PageIconView } from "@/components/PageIconView";
 import { useCreateDoc, type SidebarDoc } from "@/components/WorkspaceShell";
@@ -62,6 +62,10 @@ export function CommandPalette({
             >
               <Plus className="size-4 text-[#0d0d0d]/55" />
               New page
+            </CommandItem>
+            <CommandItem onSelect={() => go("/dashboard/templates")}>
+              <LayoutTemplate className="size-4 text-[#0d0d0d]/55" />
+              Templates
             </CommandItem>
             <CommandItem onSelect={() => go("/dashboard")}>
               <Home className="size-4 text-[#0d0d0d]/55" />

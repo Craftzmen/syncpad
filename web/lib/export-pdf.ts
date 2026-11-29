@@ -1,3 +1,4 @@
+import { parseBoard } from "@/lib/kanban";
 import { codeTokenStyle, highlightCode, type ExportNode } from "@/lib/export-page";
 import { displayPageTitle, isGhostTitle } from "@/lib/page-title";
 
@@ -337,6 +338,8 @@ async function block(node: ExportNode): Promise<PdfBlock | PdfBlock[] | null> {
       return callout(String(attr(node, "emoji") || "💡"), await blocks(node.content));
     case "toggle":
       return toggle(node);
+    case "kanban":
+      return kanban(node);
     case "bookmark":
       return linkCard(
         String(attr(node, "title") || attr(node, "href") || "Bookmark"),
@@ -450,6 +453,33 @@ function codeBlock(code: string, language = ""): PdfBlock {
     },
     layout: "noBorders",
     margin: [0, 6, 0, 6],
+  };
+}
+
+function kanban(node: ExportNode): PdfBlock {
+  return {
+    columns: parseBoard(attr(node, "board")).map((column) => ({
+      stack: [
+        { text: column.title || "Untitled", bold: true, fontSize: 11, color: "#191919", margin: [0, 0, 0, 4] },
+        ...(column.cards.length > 0
+          ? column.cards.map((card) => ({
+              text: [
+                card.title || "Untitled",
+                [card.priority, card.due, card.assignee, ...card.labels].filter(Boolean).join(" · "),
+                card.description,
+              ]
+                .filter(Boolean)
+                .join("\n"),
+              fontSize: 10,
+              color: "#37352f",
+              margin: [0, 0, 0, 6],
+            }))
+          : [{ text: " ", fontSize: 10 }]),
+      ],
+      width: "*",
+    })),
+    columnGap: 10,
+    margin: [0, 6, 0, 8],
   };
 }
 

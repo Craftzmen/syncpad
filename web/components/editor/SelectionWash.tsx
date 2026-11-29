@@ -74,14 +74,23 @@ export function SelectionWash({ editor, frame }: { editor: Editor; frame: HTMLEl
           table instanceof HTMLElement &&
           rectInside(rect, table.getBoundingClientRect())
         ) {
-          mode = "cells";
-          dragging.current = true;
-          const anchor = editor.view.posAtCoords({ left: startX, top: startY });
-          const head = editor.view.posAtCoords({ left: move.clientX, top: move.clientY });
-          if (anchor && head) selectCells(editor, anchor.pos, head.pos);
-          if (article instanceof HTMLElement) hideSquare(article);
-          showCellBox(editor);
-          return;
+          const anchorCell = cellPosAt(editor, startX, startY);
+          const headCell = cellPosAt(editor, move.clientX, move.clientY);
+          if (anchorCell != null && headCell != null && anchorCell === headCell) {
+            mode = "text";
+            clearCellBox(editor);
+            return;
+          }
+          if (anchorCell != null && headCell != null) {
+            mode = "cells";
+            dragging.current = true;
+            const anchor = editor.view.posAtCoords({ left: startX, top: startY });
+            const head = editor.view.posAtCoords({ left: move.clientX, top: move.clientY });
+            if (anchor && head) selectCells(editor, anchor.pos, head.pos);
+            if (article instanceof HTMLElement) hideSquare(article);
+            showCellBox(editor);
+            return;
+          }
         }
         const titleGesture = onTitle && titleTextGesture(target, startX, startY, move.clientX, move.clientY);
         const inStartText =
@@ -400,6 +409,12 @@ function selectCells(editor: Editor, anchor: number, head: number) {
   } catch {
     // Keep the native drag if these positions are not cells.
   }
+}
+
+function cellPosAt(editor: Editor, x: number, y: number) {
+  const hit = editor.view.posAtCoords({ left: x, top: y });
+  if (!hit) return null;
+  return cellBoundary(editor, hit.pos);
 }
 
 function cellBoundary(editor: Editor, pos: number) {

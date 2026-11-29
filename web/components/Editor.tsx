@@ -5,6 +5,7 @@ import type { Editor as TiptapEditor } from "@tiptap/core";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { GapCursor } from "@tiptap/pm/gapcursor";
 import { NodeSelection, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { CellSelection } from "prosemirror-tables";
 import { BubbleMenu } from "@tiptap/react/menus";
 import Collaboration from "@tiptap/extension-collaboration";
 import CollaborationCaret from "@tiptap/extension-collaboration-caret";
@@ -166,6 +167,7 @@ function showFormatMenu({
   element: HTMLElement;
 }) {
   const { selection } = state;
+  if (selection instanceof CellSelection) return false;
   if (selection instanceof NodeSelection) {
     const name = selection.node.type.name;
     if (name === "image" || name === "video" || name === "youtube") return false;
@@ -600,7 +602,10 @@ function CollabEditor({ docId, session }: InnerProps) {
           <BubbleMenu
             editor={editor}
             data-tick={formatTick}
+            appendTo={() => document.body}
+            options={{ strategy: "fixed", placement: "top" }}
             shouldShow={showFormatMenu}
+            style={{ zIndex: 60 }}
           >
             <FormatMenu editor={editor} />
           </BubbleMenu>

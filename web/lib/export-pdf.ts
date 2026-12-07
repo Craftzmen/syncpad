@@ -1,3 +1,4 @@
+import { mermaidDiagramToPng } from "@/lib/export-mermaid";
 import { parseBoard } from "@/lib/kanban";
 import { codeTokenStyle, highlightCode, type ExportNode } from "@/lib/export-page";
 import { displayPageTitle, isGhostTitle } from "@/lib/page-title";
@@ -82,9 +83,9 @@ async function interFiles() {
 }
 
 function asMaker(imported: unknown) {
-  const record = imported as { default?: PdfMaker; createPdf?: PdfMaker["createPdf"] };
-  if (typeof record.createPdf === "function") return record as PdfMaker;
-  if (record.default && typeof record.default.createPdf === "function") return record.default;
+  const record = imported as { default?: PdfMaker };
+  const maker = record.default;
+  if (maker && typeof maker.createPdf === "function") return maker;
   throw new Error("PDF exporter failed to load");
 }
 
@@ -288,10 +289,14 @@ function card(stack: PdfBlock[], fill?: string): PdfBlock {
 async function blocks(nodes: ExportNode[] | undefined) {
   const out: PdfBlock[] = [];
   for (const node of nodes ?? []) {
-    const piece = await block(node);
-    if (!piece) continue;
-    if (Array.isArray(piece)) out.push(...piece);
-    else out.push(piece);
+    try {
+      const piece = await block(node);
+      if (!piece) continue;
+      if (Array.isArray(piece)) out.push(...piece);
+      else out.push(piece);
+    } catch (error) {
+      console.error("PDF export skipped a block", node.type, error);
+    }
   }
   return out;
 }
@@ -627,21 +632,13 @@ async function imageBlock(node: ExportNode): Promise<PdfBlock | null> {
 async function diagram(source: string): Promise<PdfBlock | null> {
   const trimmed = source.trim();
   if (!trimmed) return null;
-  try {
-    const mermaid = (await import("mermaid")).default;
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: "neutral",
-      fontFamily: "Inter, sans-serif",
-    });
-    const id = `pdf-${Math.random().toString(36).slice(2, 8)}`;
-    const rendered = await mermaid.render(id, trimmed);
-    const svg = rendered.svg.replace(/<script[\s\S]*?<\/script>/gi, "");
-    const png = await svgToPng(svg);
-    if (png) return { image: png, width: Math.min(CONTENT_WIDTH, 460), margin: [0, 8, 0, 8] };
-  } catch {
-    return codeBlock(trimmed);
+  const rendered = await mermaidDiagramToPng(trimmed, CONTENT_WIDTH);
+  if (rendered) {
+    return {
+      image: rendered.dataUrl,
+      width: rendered.width,
+      margin: [0, 8, 0, 8],
+    };
   }
   return codeBlock(trimmed);
 }
@@ -677,57 +674,36 @@ function rasterize(src: string) {
   return new Promise<string | null>((resolve) => {
     const image = new Image();
     image.onload = () => {
-      const max = 1800;
-      const scale = Math.min(1, max / Math.max(image.naturalWidth, image.naturalHeight, 1));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-      const context = canvas.getContext("2d");
-      if (!context) {
+      try {
+        const max = 1800;
+        const scale = Math.min(1, max / Math.max(image.naturalWidth, image.naturalHeight, 1));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          resolve(null);
+          return;
+        }
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvasDataUrl(canvas, "image/jpeg", 0.92));
+      } catch {
         resolve(null);
-        return;
       }
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      resolve(canvas.toDataURL("image/jpeg", 0.92));
     };
     image.onerror = () => resolve(null);
     image.src = src;
   });
 }
 
-function svgToPng(svg: string) {
-  if (typeof document === "undefined") return Promise.resolve(null);
-  return new Promise<string | null>((resolve) => {
-    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const image = new Image();
-    image.onload = () => {
-      const width = image.naturalWidth || 640;
-      const height = image.naturalHeight || 200;
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(2, 1400 / width);
-      canvas.width = Math.max(1, Math.round(width * scale));
-      canvas.height = Math.max(1, Math.round(height * scale));
-      const context = canvas.getContext("2d");
-      if (!context) {
-        URL.revokeObjectURL(url);
-        resolve(null);
-        return;
-      }
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas.toDataURL("image/png"));
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
-    };
-    image.src = url;
-  });
+function canvasDataUrl(canvas: HTMLCanvasElement, type: string, quality?: number) {
+  try {
+    return canvas.toDataURL(type, quality);
+  } catch {
+    return null;
+  }
 }
 
 function emojiImage(emoji: string) {
@@ -744,14 +720,19 @@ function emojiImage(emoji: string) {
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillText(emoji, size / 2, size / 2);
-  return cropCanvas(canvas).toDataURL("image/png");
+  return canvasDataUrl(cropCanvas(canvas), "image/png");
 }
 
 function cropCanvas(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) return canvas;
   const { width, height } = canvas;
-  const pixels = context.getImageData(0, 0, width, height).data;
+  let pixels: Uint8ClampedArray;
+  try {
+    pixels = context.getImageData(0, 0, width, height).data;
+  } catch {
+    return canvas;
+  }
   let minX = width;
   let minY = height;
   let maxX = 0;

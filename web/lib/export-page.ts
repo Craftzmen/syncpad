@@ -1,5 +1,6 @@
 import { common, createLowlight } from "lowlight";
 
+import { renderMermaidDiagram } from "@/lib/export-mermaid";
 import { parseBoard } from "@/lib/kanban";
 import { displayPageTitle, isGhostTitle } from "@/lib/page-title";
 
@@ -527,20 +528,14 @@ async function renderMath(latex: string, display: boolean) {
 async function renderDiagram(source: string) {
   const trimmed = source.trim();
   if (!trimmed) return "";
-  try {
-    const mermaid = (await import("mermaid")).default;
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: "strict",
-      theme: "neutral",
-      fontFamily: "Inter, sans-serif",
-    });
-    const id = `export-${Math.random().toString(36).slice(2, 10)}`;
-    const rendered = await mermaid.render(id, trimmed);
-    return rendered.svg.replace(/<script[\s\S]*?<\/script>/gi, "");
-  } catch {
-    return `<pre class="code">${escapeHtml(trimmed)}</pre>`;
+  const diagram = await renderMermaidDiagram(trimmed);
+  if (diagram) {
+    return diagram.svg.replace(
+      "<svg",
+      '<svg role="img" style="max-width:100%;height:auto;display:block"',
+    );
   }
+  return `<pre class="code"><code>${escapeHtml(trimmed)}</code></pre>`;
 }
 
 async function htmlBlock(node: ExportNode): Promise<string> {
@@ -644,7 +639,13 @@ function slug(value: string) {
 
 async function htmlChildren(nodes: ExportNode[] | undefined) {
   const parts: string[] = [];
-  for (const node of nodes ?? []) parts.push(await htmlBlock(node));
+  for (const node of nodes ?? []) {
+    try {
+      parts.push(await htmlBlock(node));
+    } catch (error) {
+      console.error("HTML export skipped a block", node.type, error);
+    }
+  }
   return parts.join("");
 }
 

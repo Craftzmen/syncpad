@@ -26,6 +26,7 @@ import {
   NotionMenuLabel,
   NotionMenuPanel,
 } from "@/components/NotionMenu";
+import { SignOutDialog } from "@/components/SignOutDialog";
 import { PageIconView } from "@/components/PageIconView";
 import {
   useCreateDoc,
@@ -61,6 +62,8 @@ export function AppSidebar({
   const onSettings = pathname === "/settings";
   const [collapsed, setCollapsed] = useState(false);
   const [pinnedOpen, setPinnedOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [signOutOpen, setSignOutOpen] = useState(false);
 
   useEffect(() => {
     setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === "1");
@@ -81,6 +84,7 @@ export function AppSidebar({
   const pinned = pinnedOpen ? favorites : favorites.slice(0, 6);
 
   return (
+    <>
     <aside
       className={cn(
         "flex h-full min-h-0 shrink-0 overflow-hidden border-r border-black/[0.06] bg-[#f9f9f9] text-[#0d0d0d] transition-[width] duration-200 ease-out",
@@ -143,7 +147,7 @@ export function AppSidebar({
         </div>
 
         <div className="mt-auto flex w-full justify-center pb-3">
-          <Popover>
+          <Popover open={accountOpen} onOpenChange={setAccountOpen}>
             <PopoverTrigger
               title={userName ?? "Account"}
               className="flex size-9 items-center justify-center rounded-full hover:bg-black/[0.04]"
@@ -173,7 +177,14 @@ export function AppSidebar({
                 </div>
                 <div className="border-t border-black/5 p-1">
                   <NotionMenuItem icon={Settings} label="Settings" href="/settings" />
-                  <NotionMenuItem icon={LogOut} label="Log out" href="/api/auth/signout" />
+                  <NotionMenuItem
+                    icon={LogOut}
+                    label="Log out"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      setSignOutOpen(true);
+                    }}
+                  />
                 </div>
               </NotionMenuPanel>
             </PopoverContent>
@@ -303,6 +314,8 @@ export function AppSidebar({
         </div>
       )}
     </aside>
+    <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} name={userName} />
+    </>
   );
 }
 

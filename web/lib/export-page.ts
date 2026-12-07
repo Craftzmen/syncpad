@@ -824,16 +824,20 @@ ${body}
 export function katexCssFromDocument() {
   if (typeof document === "undefined") return "";
   const chunks: string[] = [];
-  for (const sheet of document.styleSheets) {
-    let rules: CSSRuleList;
-    try {
-      rules = sheet.cssRules;
-    } catch {
-      continue;
+  try {
+    for (const sheet of document.styleSheets) {
+      let rules: CSSRuleList;
+      try {
+        rules = sheet.cssRules;
+      } catch {
+        continue;
+      }
+      for (const rule of rules) {
+        if (rule.cssText.includes(".katex")) chunks.push(rule.cssText);
+      }
     }
-    for (const rule of rules) {
-      if (rule.cssText.includes(".katex")) chunks.push(rule.cssText);
-    }
+  } catch {
+    return "";
   }
   return chunks.join("\n");
 }

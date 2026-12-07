@@ -77,6 +77,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ],
   pages: {
     signIn: "/login",
+    signOut: "/logout",
   },
   trustHost: true,
   callbacks: {

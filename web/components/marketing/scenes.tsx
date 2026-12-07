@@ -1,4 +1,18 @@
 import Image from "next/image";
+import {
+  Code2,
+  FileCode,
+  FilePlus,
+  FileText,
+  History,
+  ListTree,
+  Pin,
+  Search,
+  Share2,
+  Trash2,
+} from "lucide-react";
+
+import { Mark } from "@/components/marketing/frame";
 
 export function Face({
   letter,
@@ -59,7 +73,10 @@ export function ShareScene() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="rounded-xl border border-black/[0.08] bg-[#fafafa] p-4">
-        <p className="text-[13px] font-medium">Share Product brief</p>
+        <div className="flex items-center gap-2.5">
+          <Mark icon={Share2} />
+          <p className="text-[13px] font-medium">Share Product brief</p>
+        </div>
         <div className="mt-3 flex gap-2">
           <div className="h-9 flex-1 rounded-lg border border-black/[0.08] bg-white px-3 text-[13px] leading-9 text-black/35">
             name@email.com
@@ -70,18 +87,25 @@ export function ShareScene() {
         </div>
         <ul className="mt-4 space-y-2 text-[13px]">
           <li className="flex items-center justify-between rounded-lg bg-white px-3 py-2">
-            <span>Amina</span>
+            <span className="flex items-center gap-2">
+              <Face letter="A" className="size-6 text-[11px] bg-[#f3d7c3] text-[#6b3d24]" />
+              Amina
+            </span>
             <span className="text-black/45">Can edit</span>
           </li>
           <li className="flex items-center justify-between rounded-lg bg-white px-3 py-2">
-            <span>Malik</span>
+            <span className="flex items-center gap-2">
+              <Face letter="M" className="size-6 text-[11px] bg-[#d7e4f7] text-[#23406b]" />
+              Malik
+            </span>
             <span className="text-black/45">Can view</span>
           </li>
         </ul>
       </div>
       <div className="rounded-xl border border-black/[0.08] bg-[#f7f7f5] p-4">
         <p className="px-2 pb-1 text-[11px] font-medium text-black/40">Shared</p>
-        <div className="rounded-lg bg-white px-3 py-2 text-[14px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,0.04)]">
+        <div className="flex items-center gap-2 rounded-lg bg-white px-3 py-2 text-[14px] font-medium shadow-[0_0_0_1px_rgba(0,0,0,0.04)]">
+          <FileText className="size-4 text-black/45" strokeWidth={1.75} aria-hidden />
           Product brief
         </div>
         <p className="mt-3 px-2 text-[12px] leading-5 text-black/45">
@@ -92,22 +116,30 @@ export function ShareScene() {
   );
 }
 
+const VERSIONS = [
+  { when: "Today, 4:12 PM", label: "Launch copy", icon: History },
+  { when: "Yesterday", label: "First draft", icon: FileText },
+  { when: "Monday", label: "Outline", icon: ListTree },
+] as const;
+
 export function HistoryScene() {
   return (
     <div className="grid gap-3 sm:grid-cols-3">
-      {[
-        ["Today, 4:12 PM", "Launch copy"],
-        ["Yesterday", "First draft"],
-        ["Monday", "Outline"],
-      ].map(([when, label], index) => (
-        <div
-          key={label}
-          className={`rounded-xl border px-3 py-3 ${index === 0 ? "border-[#191919] bg-[#191919] text-white" : "border-black/[0.08] bg-[#fafafa]"}`}
-        >
-          <p className={`text-[12px] ${index === 0 ? "text-white/60" : "text-black/40"}`}>{when}</p>
-          <p className="mt-1 text-[14px] font-medium">{label}</p>
-        </div>
-      ))}
+      {VERSIONS.map((version, index) => {
+        const selected = index === 0;
+        return (
+          <div
+            key={version.label}
+            className={`flex items-center gap-3 rounded-xl border px-3 py-3 ${selected ? "border-[#191919] bg-[#191919] text-white" : "border-black/[0.08] bg-[#fafafa]"}`}
+          >
+            <Mark icon={version.icon} tone={selected ? "ink" : "paper"} />
+            <div className="min-w-0">
+              <p className={`text-[12px] ${selected ? "text-white/60" : "text-black/40"}`}>{version.when}</p>
+              <p className="mt-0.5 text-[14px] font-medium">{version.label}</p>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -117,16 +149,29 @@ export function SidebarScene() {
     <div className="overflow-hidden rounded-xl border border-black/[0.08] bg-[#f7f7f5]">
       <div className="space-y-1 px-2 py-3 text-[13px]">
         <p className="px-2 pt-1 pb-1 text-[11px] font-medium text-black/40">Pinned</p>
-        <div className="flex items-center justify-between rounded-md bg-black/[0.06] px-2 py-1.5 font-medium">
-          Product brief
-          <span className="text-[11px] text-black/35">Pin</span>
+        <div className="flex items-center gap-2 rounded-md bg-black/[0.06] px-2 py-1.5 font-medium">
+          <FileText className="size-3.5 shrink-0 text-black/55" strokeWidth={1.75} aria-hidden />
+          <span className="min-w-0 flex-1">Product brief</span>
+          <Pin className="size-3.5 text-black/35" strokeWidth={1.75} aria-hidden />
         </div>
         <p className="px-2 pt-3 pb-1 text-[11px] font-medium text-black/40">Shared</p>
-        <div className="px-2 py-1.5 text-black/70">Launch notes</div>
+        <div className="flex items-center gap-2 px-2 py-1.5 text-black/70">
+          <FileText className="size-3.5 shrink-0 text-black/40" strokeWidth={1.75} aria-hidden />
+          Launch notes
+        </div>
         <p className="px-2 pt-3 pb-1 text-[11px] font-medium text-black/40">Private</p>
-        <div className="px-2 py-1.5 text-black/70">Research</div>
-        <div className="px-2 py-1.5 text-black/70">Ideas</div>
-        <div className="mt-3 border-t border-black/[0.06] px-2 pt-3 text-black/55">Trash</div>
+        <div className="flex items-center gap-2 px-2 py-1.5 text-black/70">
+          <FileText className="size-3.5 shrink-0 text-black/40" strokeWidth={1.75} aria-hidden />
+          Research
+        </div>
+        <div className="flex items-center gap-2 px-2 py-1.5 text-black/70">
+          <FileText className="size-3.5 shrink-0 text-black/40" strokeWidth={1.75} aria-hidden />
+          Ideas
+        </div>
+        <div className="mt-3 flex items-center gap-2 border-t border-black/[0.06] px-2 pt-3 text-black/55">
+          <Trash2 className="size-3.5 shrink-0" strokeWidth={1.75} aria-hidden />
+          Trash
+        </div>
       </div>
     </div>
   );
@@ -135,15 +180,25 @@ export function SidebarScene() {
 export function PaletteScene() {
   return (
     <div className="overflow-hidden rounded-xl border border-black/[0.08] bg-white shadow-[0_16px_40px_-28px_rgba(0,0,0,0.45)]">
-      <div className="border-b border-black/[0.06] px-3 py-2.5 text-[13px] text-black/35">
+      <div className="flex items-center gap-2 border-b border-black/[0.06] px-3 py-2.5 text-[13px] text-black/35">
+        <Search className="size-3.5" strokeWidth={1.75} aria-hidden />
         Search pages and actions
       </div>
       <div className="space-y-1 p-2 text-[13px]">
         <p className="px-2 pt-1 text-[11px] font-medium text-black/35">Pinned</p>
-        <div className="rounded-md bg-black/[0.05] px-2 py-1.5 font-medium">Product brief</div>
+        <div className="flex items-center gap-2 rounded-md bg-black/[0.05] px-2 py-1.5 font-medium">
+          <FileText className="size-3.5 text-black/45" strokeWidth={1.75} aria-hidden />
+          Product brief
+        </div>
         <p className="px-2 pt-2 text-[11px] font-medium text-black/35">Shared</p>
-        <div className="px-2 py-1.5">Launch notes</div>
-        <div className="mt-1 border-t border-black/[0.06] px-2 py-2 text-black/55">New page</div>
+        <div className="flex items-center gap-2 px-2 py-1.5">
+          <FileText className="size-3.5 text-black/40" strokeWidth={1.75} aria-hidden />
+          Launch notes
+        </div>
+        <div className="mt-1 flex items-center gap-2 border-t border-black/[0.06] px-2 py-2 text-black/55">
+          <FilePlus className="size-3.5" strokeWidth={1.75} aria-hidden />
+          New page
+        </div>
       </div>
     </div>
   );
@@ -220,17 +275,22 @@ export function ComposedPage() {
   );
 }
 
+const EXPORTS = [
+  { name: "PDF", detail: "Downloads the page as a PDF file.", icon: FileText },
+  { name: "HTML", detail: "A single file that opens in a browser.", icon: Code2 },
+  { name: "Markdown", detail: "Headings, lists, tables, code, and images.", icon: FileCode },
+] as const;
+
 export function ExportScene() {
   return (
     <ul className="grid gap-2 sm:grid-cols-3">
-      {[
-        ["PDF", "Downloads the page as a PDF file."],
-        ["HTML", "A single file that opens in a browser."],
-        ["Markdown", "Headings, lists, tables, code, and images."],
-      ].map(([name, detail]) => (
-        <li key={name} className="rounded-xl border border-black/[0.08] bg-[#fafafa] px-3 py-3">
-          <p className="text-[14px] font-semibold">{name}</p>
-          <p className="mt-1 text-[13px] leading-5 text-black/55">{detail}</p>
+      {EXPORTS.map((format) => (
+        <li key={format.name} className="flex items-start gap-3 rounded-xl border border-black/[0.08] bg-[#fafafa] px-3 py-3">
+          <Mark icon={format.icon} />
+          <div className="min-w-0">
+            <p className="text-[14px] font-semibold">{format.name}</p>
+            <p className="mt-0.5 text-[13px] leading-5 text-black/55">{format.detail}</p>
+          </div>
         </li>
       ))}
     </ul>

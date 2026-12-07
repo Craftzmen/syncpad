@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -58,12 +59,24 @@ export function ProductPreview({ compact = false }: { compact?: boolean }) {
           </div>
           <div className="px-2 pb-3 text-[13px]">
             <p className="px-2 pt-1 pb-1 text-[11px] font-medium text-black/40">Pinned</p>
-            <div className="rounded-md bg-black/[0.06] px-2 py-1.5 font-medium">Product brief</div>
+            <div className="flex items-center gap-2 rounded-md bg-black/[0.06] px-2 py-1.5 font-medium">
+              <FileText className="size-3.5 text-black/50" strokeWidth={1.75} aria-hidden />
+              Product brief
+            </div>
             <p className="px-2 pt-3 pb-1 text-[11px] font-medium text-black/40">Shared</p>
-            <div className="px-2 py-1.5 text-black/65">Launch notes</div>
+            <div className="flex items-center gap-2 px-2 py-1.5 text-black/65">
+              <FileText className="size-3.5 text-black/35" strokeWidth={1.75} aria-hidden />
+              Launch notes
+            </div>
             <p className="px-2 pt-3 pb-1 text-[11px] font-medium text-black/40">Private</p>
-            <div className="px-2 py-1.5 text-black/65">Research</div>
-            <div className="px-2 py-1.5 text-black/65">Ideas</div>
+            <div className="flex items-center gap-2 px-2 py-1.5 text-black/65">
+              <FileText className="size-3.5 text-black/35" strokeWidth={1.75} aria-hidden />
+              Research
+            </div>
+            <div className="flex items-center gap-2 px-2 py-1.5 text-black/65">
+              <FileText className="size-3.5 text-black/35" strokeWidth={1.75} aria-hidden />
+              Ideas
+            </div>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col bg-white">

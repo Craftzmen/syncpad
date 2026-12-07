@@ -48,6 +48,7 @@ import {
   deliverPageExport,
   deliverPageText,
   type ExportedDoc,
+  registerPageExport,
   emitEditorEmpty,
   type InsertKind,
 } from "@/lib/editor-events";
@@ -449,13 +450,14 @@ function CollabEditor({ docId, session }: InnerProps) {
       }
     };
     const onText = () => deliverPageText(editor?.getText() ?? "");
-    const onExport = () => {
-      if (!editor || editor.isDestroyed) {
-        deliverPageExport(null);
-        return;
-      }
-      deliverPageExport(editor.getJSON() as ExportedDoc);
+    const readExport = () => {
+      if (!editor || editor.isDestroyed) return null;
+      return editor.getJSON() as ExportedDoc;
     };
+    const onExport = () => {
+      deliverPageExport(readExport());
+    };
+    const unregisterExport = registerPageExport(readExport);
     const onRestore = (event: Event) => {
       if (role !== "edit") return;
       const state = (event as CustomEvent<string>).detail;
@@ -471,6 +473,7 @@ function CollabEditor({ docId, session }: InnerProps) {
     window.addEventListener("syncpad:request-page-export", onExport);
     window.addEventListener("syncpad:restore-state", onRestore);
     return () => {
+      unregisterExport();
       window.removeEventListener("syncpad:request-document-state", onState);
       window.removeEventListener("syncpad:request-page-text", onText);
       window.removeEventListener("syncpad:request-page-export", onExport);
@@ -667,7 +670,7 @@ export default function Editor({
     });
     void fetchDocumentState(docId)
       .then((state) => {
-        if (cancelled || state == null) return;
+        if (cancelled) return;
         if (state) {
           openSession(docId, bootstrap, state);
           void writeNoteCache(docId, state);
@@ -675,10 +678,12 @@ export default function Editor({
         ready();
       })
       .catch(() => {
-        // The live session can still open the note.
+        ready();
       });
+    const giveUp = window.setTimeout(ready, 4000);
     return () => {
       cancelled = true;
+      window.clearTimeout(giveUp);
       provider?.off("synced", ready);
     };
   }, [docId, token, role, userId, name, image, initialState]);

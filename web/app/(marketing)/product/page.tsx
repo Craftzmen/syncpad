@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Mail, RotateCcw, Settings, Trash2 } from "lucide-react";
 
-import { Band, Intro, PrimaryLink, Scene } from "@/components/marketing/frame";
+import { Band, Intro, Mark, PrimaryLink, Scene } from "@/components/marketing/frame";
 import {
   ExportScene,
   PageChromeScene,
@@ -79,21 +80,33 @@ export default function ProductPage() {
         <div className="mt-8 grid gap-4 md:grid-cols-2">
           <Scene label="Trash">
             <div className="flex items-center justify-between gap-3 text-[14px]">
-              <span className="font-medium">Old outline</span>
-              <span className="text-black/45">Restore</span>
+              <span className="flex items-center gap-2.5 font-medium">
+                <Mark icon={Trash2} />
+                Old outline
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-black/45">
+                <RotateCcw className="size-3.5" strokeWidth={1.75} aria-hidden />
+                Restore
+              </span>
             </div>
             <p className="mt-3 text-[13px] leading-5 text-black/55">
               Restoring puts the page back in the sidebar. Deleting it removes that page.
             </p>
           </Scene>
           <Scene label="Settings">
+            <div className="mb-3">
+              <Mark icon={Settings} />
+            </div>
             <dl className="space-y-2 text-[14px]">
               <div className="flex justify-between gap-4">
                 <dt className="text-black/45">Signed in with</dt>
                 <dd>Google or GitHub</dd>
               </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-black/45">Email</dt>
+              <div className="flex items-center justify-between gap-4">
+                <dt className="inline-flex items-center gap-1.5 text-black/45">
+                  <Mail className="size-3.5" strokeWidth={1.75} aria-hidden />
+                  Email
+                </dt>
                 <dd>Invites and comment mail</dd>
               </div>
             </dl>

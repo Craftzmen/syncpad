@@ -1,3 +1,4 @@
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -67,6 +68,25 @@ export function Intro({
         </p>
       ) : null}
     </div>
+  );
+}
+
+export function Mark({
+  icon: Icon,
+  tone = "paper",
+}: {
+  icon: LucideIcon;
+  tone?: "paper" | "ink";
+}) {
+  return (
+    <span
+      className={cn(
+        "flex size-8 shrink-0 items-center justify-center rounded-lg",
+        tone === "ink" ? "bg-white/15 text-white" : "bg-[#f1f0ed] text-[#37352f]",
+      )}
+    >
+      <Icon className="size-4" strokeWidth={1.75} aria-hidden />
+    </span>
   );
 }
 

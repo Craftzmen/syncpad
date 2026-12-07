@@ -1,9 +1,21 @@
 import type { Metadata } from "next";
+import {
+  Download,
+  Eye,
+  FilePlus,
+  History,
+  LogIn,
+  MessageSquare,
+  PencilLine,
+  Pin,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { auth } from "@/auth";
 import { ProductPreview } from "@/components/auth-pages";
-import { Band, Intro, PrimaryLink, QuietLink, Scene } from "@/components/marketing/frame";
+import { Band, Intro, Mark, PrimaryLink, QuietLink, Scene } from "@/components/marketing/frame";
 import {
   CommentScene,
   CursorLine,
@@ -24,26 +36,32 @@ export const metadata: Metadata = {
 const FEATURES = [
   {
     title: "Live editing",
+    icon: PencilLine,
     body: "Open the same page with someone else and the writing updates as it changes. A title typed in the header shows up in the sidebar. Leaving the page and coming back keeps what you just wrote.",
   },
   {
     title: "Presence",
+    icon: Users,
     body: "Avatars sit in the header for the people already on the document. A name pill in that person's color marks the cursor, with white text and a white ring so it stays readable on a picture or on the page.",
   },
   {
     title: "Comments",
+    icon: MessageSquare,
     body: "A comment stays beside the passage. Hover the mark to peek at it, or open the list from the page. A new comment can email the owner and the other people on the page.",
   },
   {
     title: "Edit or view",
+    icon: Eye,
     body: "Invite an email address to edit the page, or to view it. Edit can change the writing. View can read it, leave a comment while signed in, and export it.",
   },
   {
     title: "Version history",
+    icon: History,
     body: "Save the page as it stands. The drawer lists those versions. Restore one when the page needs to go back, and the current writing is replaced by that saved copy.",
   },
   {
     title: "Pins and Shared",
+    icon: Pin,
     body: "Pin a page to keep it at the top of the sidebar. A page with other people on it lives under Shared. A page that is only yours stays under Private.",
   },
 ] as const;
@@ -51,18 +69,22 @@ const FEATURES = [
 const STEPS = [
   {
     title: "Sign in",
+    icon: LogIn,
     body: "Continue with Google or GitHub. The same email can use either one, and the pages stay on that account.",
   },
   {
     title: "Open a page",
+    icon: FilePlus,
     body: "Create a page from the sidebar or the search menu. The title, icon, and cover save as you set them.",
   },
   {
     title: "Invite someone",
+    icon: UserPlus,
     body: "Share the page as edit or view. It appears in their Shared list while SyncPad is open, without a full reload.",
   },
   {
     title: "Take it with you",
+    icon: Download,
     body: "Export the page as PDF, HTML, or Markdown. The file includes the title and the blocks on the page.",
   },
 ] as const;
@@ -98,7 +120,8 @@ export default async function HomePage() {
         <div className="grid gap-px overflow-hidden rounded-2xl border border-black/[0.08] bg-black/[0.08] sm:grid-cols-2 lg:grid-cols-3">
           {FEATURES.map((feature) => (
             <article key={feature.title} className="bg-white px-5 py-6">
-              <h2 className="text-[16px] font-semibold tracking-[-0.02em]">{feature.title}</h2>
+              <Mark icon={feature.icon} />
+              <h2 className="mt-3 text-[16px] font-semibold tracking-[-0.02em]">{feature.title}</h2>
               <p className="mt-2 text-[14px] leading-6 text-black/60">{feature.body}</p>
             </article>
           ))}
@@ -189,8 +212,11 @@ export default async function HomePage() {
         <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((step, index) => (
             <li key={step.title} className="rounded-2xl border border-black/[0.08] bg-[#fafafa] px-4 py-5">
-              <p className="text-[12px] font-medium text-black/35">0{index + 1}</p>
-              <h3 className="mt-2 text-[16px] font-semibold tracking-[-0.02em]">{step.title}</h3>
+              <div className="flex items-center justify-between">
+                <Mark icon={step.icon} />
+                <p className="text-[12px] font-medium text-black/35">0{index + 1}</p>
+              </div>
+              <h3 className="mt-3 text-[16px] font-semibold tracking-[-0.02em]">{step.title}</h3>
               <p className="mt-2 text-[14px] leading-6 text-black/60">{step.body}</p>
             </li>
           ))}

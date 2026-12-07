@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Eye, PencilLine } from "lucide-react";
 
-import { Band, Intro, Scene } from "@/components/marketing/frame";
+import { Band, Intro, Mark, Scene } from "@/components/marketing/frame";
 import { CommentScene, CursorLine, ShareScene } from "@/components/marketing/scenes";
 
 export const metadata: Metadata = {
@@ -57,7 +58,8 @@ export default function TogetherPage() {
         </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <article className="rounded-2xl border border-black/[0.08] bg-white px-5 py-5">
-            <h3 className="text-[16px] font-semibold tracking-[-0.02em]">Can edit</h3>
+            <Mark icon={PencilLine} />
+            <h3 className="mt-3 text-[16px] font-semibold tracking-[-0.02em]">Can edit</h3>
             <ul className="mt-3 space-y-2 text-[14px] leading-6 text-black/65">
               <li>Change the title, the blocks, the icon, and the cover.</li>
               <li>Invite other people and choose their access.</li>
@@ -66,7 +68,8 @@ export default function TogetherPage() {
             </ul>
           </article>
           <article className="rounded-2xl border border-black/[0.08] bg-white px-5 py-5">
-            <h3 className="text-[16px] font-semibold tracking-[-0.02em]">Can view</h3>
+            <Mark icon={Eye} />
+            <h3 className="mt-3 text-[16px] font-semibold tracking-[-0.02em]">Can view</h3>
             <ul className="mt-3 space-y-2 text-[14px] leading-6 text-black/65">
               <li>Read the page while other people write.</li>
               <li>See the cursors and the avatars.</li>

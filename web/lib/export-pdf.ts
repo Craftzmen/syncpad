@@ -20,7 +20,12 @@ const PAGE_WIDTH = 595.28;
 const PAGE_MARGIN_X = 36;
 const CONTENT_WIDTH = Math.round(PAGE_WIDTH - PAGE_MARGIN_X * 2);
 
-let pdfMakePromise: Promise<PdfMaker> | null = null;
+let pdfMakePromise: Promise<{ pdfMake: PdfMaker; font: string }> | null = null;
+
+type PdfFile = {
+  getBlob?: () => Promise<Blob | Uint8Array>;
+  getBuffer?: () => Promise<Uint8Array>;
+};
 
 type PdfMaker = {
   addVirtualFileSystem: (vfs: Record<string, string>) => void;
@@ -30,9 +35,7 @@ type PdfMaker = {
     fonts?: Record<string, Record<string, string>>;
     vfs?: Record<string, string>;
   }) => void;
-  createPdf: (definition: Record<string, unknown>) => {
-    getBlob: () => Promise<Blob>;
-  };
+  createPdf: (definition: Record<string, unknown>) => PdfFile;
 };
 
 const INTER = {
@@ -57,7 +60,7 @@ export function setPdfFontSource(reader: FontReader) {
 
 function bytesToBase64(bytes: Uint8Array) {
   let binary = "";
-  const chunk = 0x8000;
+  const chunk = 0x2000;
   for (let index = 0; index < bytes.length; index += chunk) {
     binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
   }
@@ -118,11 +121,21 @@ function loadPdfMaker() {
     pdfMakePromise = (async () => {
       const pdfMake = asMaker(await import("pdfmake/build/pdfmake"));
       const vfs = asVfs(await import("pdfmake/build/vfs_fonts"));
-      Object.assign(vfs, await interFiles());
+      let font = "Roboto";
+      try {
+        Object.assign(vfs, await interFiles());
+        pdfMake.addFonts({ Inter: INTER });
+        font = "Inter";
+      } catch (error) {
+        console.error("Inter font failed to load, using the built-in PDF font", error);
+      }
       pdfMake.addVirtualFileSystem(vfs);
-      pdfMake.addFonts({ Inter: INTER });
-      pdfMake.addFontContainer(asFontContainer(await import("pdfmake/build/standard-fonts/Courier")));
-      return pdfMake;
+      try {
+        pdfMake.addFontContainer(asFontContainer(await import("pdfmake/build/standard-fonts/Courier")));
+      } catch (error) {
+        console.error("Code font failed to load", error);
+      }
+      return { pdfMake, font };
     })().catch((error) => {
       pdfMakePromise = null;
       throw error;
@@ -779,13 +792,13 @@ export async function pageToPdf(doc: ExportNode, title: string, emoji?: string |
       content.push({ text: name, style: "title", margin: [0, 0, 0, 8] });
     }
     content.push(...(body.length ? body : [{ text: "" }]));
-    const pdfMake = await loadPdfMaker();
+    const { pdfMake, font } = await loadPdfMaker();
     const file = pdfMake.createPdf({
       info: { title: name },
       pageSize: "A4",
       pageMargins: [PAGE_MARGIN_X, 40, PAGE_MARGIN_X, 32],
       defaultStyle: {
-        font: "Inter",
+        font,
         fontSize: 12,
         color: "#37352f",
         lineHeight: 1.5,
@@ -806,8 +819,12 @@ export async function pageToPdf(doc: ExportNode, title: string, emoji?: string |
       }),
       content,
     });
-    const blob = await file.getBlob();
-    return blob instanceof Blob ? blob : new Blob([blob], { type: "application/pdf" });
+    const bytes = file.getBlob ? await file.getBlob() : await file.getBuffer?.();
+    if (!bytes) throw new Error("PDF exporter failed to create a file");
+    if (bytes instanceof Blob) return bytes;
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    return new Blob([copy], { type: "application/pdf" });
   } finally {
     headingSource = null;
   }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LogOut, TriangleAlert } from "lucide-react";
 
+import { leaveSession, SignOutDialog } from "@/components/SignOutDialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -13,24 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 
-async function leaveSession() {
-  const csrfRes = await fetch("/api/auth/csrf");
-  const csrf = (await csrfRes.json().catch(() => ({}))) as { csrfToken?: string };
-  if (csrf.csrfToken) {
-    await fetch("/api/auth/signout", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        csrfToken: csrf.csrfToken,
-        callbackUrl: `${location.origin}/`,
-      }),
-    });
-    window.location.assign("/");
-    return;
-  }
-  window.location.assign("/api/auth/signout");
-}
-
 export function AccountSecurity({
   email,
   name,
@@ -39,7 +22,6 @@ export function AccountSecurity({
   name: string;
 }) {
   const [signOutOpen, setSignOutOpen] = useState(false);
-  const [signingOut, setSigningOut] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [deleting, setDeleting] = useState(false);
@@ -51,12 +33,6 @@ export function AccountSecurity({
     setDeleteOpen(false);
     setConfirm("");
     setDeleteError(null);
-  }
-
-  async function signOut() {
-    if (signingOut) return;
-    setSigningOut(true);
-    await leaveSession();
   }
 
   async function removeAccount() {
@@ -129,41 +105,7 @@ export function AccountSecurity({
         </div>
       </section>
 
-      <Dialog open={signOutOpen} onOpenChange={(next) => !signingOut && setSignOutOpen(next)}>
-        <DialogContent
-          showCloseButton={false}
-          className="w-[min(420px,calc(100vw-2rem))] gap-0 overflow-hidden p-0 sm:max-w-[420px]"
-        >
-          <div className="px-6 pt-6 pb-5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-[#f6f5f4] text-[#37352f]">
-              <LogOut className="size-4" />
-            </span>
-            <DialogHeader className="mt-4 gap-1.5 text-left">
-              <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-[#1c1c1c]">
-                Log out of SyncPad?
-              </DialogTitle>
-              <DialogDescription className="text-[13px] leading-5 text-[#6f6f6f]">
-                This ends the session on this browser. Sign in again to open your pages.
-                Everything already saved stays on {name}&apos;s account.
-              </DialogDescription>
-            </DialogHeader>
-          </div>
-          <div className="flex items-center justify-end gap-2 border-t border-black/[0.06] bg-[#fafafa] px-5 py-3">
-            <Button
-              type="button"
-              variant="outline"
-              className="bg-white"
-              disabled={signingOut}
-              onClick={() => setSignOutOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="button" disabled={signingOut} onClick={() => void signOut()}>
-              {signingOut ? "Logging out…" : "Log out"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      <SignOutDialog open={signOutOpen} onOpenChange={setSignOutOpen} name={name} />
 
       <Dialog open={deleteOpen} onOpenChange={(next) => (next ? setDeleteOpen(true) : closeDelete())}>
         <DialogContent

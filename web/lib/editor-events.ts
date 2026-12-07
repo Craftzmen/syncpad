@@ -118,7 +118,27 @@ let exportWait: {
   timer: number;
 } | null = null;
 
+let readLiveExport: (() => ExportedDoc | null) | null = null;
+
+export function registerPageExport(read: () => ExportedDoc | null) {
+  readLiveExport = read;
+  return () => {
+    if (readLiveExport === read) readLiveExport = null;
+  };
+}
+
+export function readRegisteredPageExport() {
+  try {
+    return readLiveExport?.() ?? null;
+  } catch (error) {
+    console.error("Could not read the page for export", error);
+    return null;
+  }
+}
+
 export function requestPageExport() {
+  const live = readRegisteredPageExport();
+  if (live) return Promise.resolve(live);
   return new Promise<ExportedDoc | null>((resolve) => {
     if (exportWait) {
       window.clearTimeout(exportWait.timer);

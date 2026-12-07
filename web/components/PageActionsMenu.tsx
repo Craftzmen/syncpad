@@ -28,8 +28,10 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { writeClipboard } from "@/lib/clipboard";
-import { readPageTitle, requestPageExport, requestPageText } from "@/lib/editor-events";
+import { fetchDocumentState } from "@/lib/document-state";
+import { readPageTitle, readRegisteredPageExport, requestPageExport, requestPageText } from "@/lib/editor-events";
 import { pageToPdf } from "@/lib/export-pdf";
+import { exportDocFromYjsState } from "@/lib/export-yjs";
 import {
   downloadBlob,
   downloadText,
@@ -102,13 +104,20 @@ export function PageActionsMenu({
     setOpen(false);
   }
 
+  async function loadExportDoc() {
+    const live = readRegisteredPageExport() ?? (await requestPageExport());
+    if (live) return live;
+    const state = await fetchDocumentState(documentId);
+    return state ? exportDocFromYjsState(state) : null;
+  }
+
   async function exportPage(kind: "pdf" | "html" | "md") {
     if (exporting.current) return;
     exporting.current = true;
     setOpen(false);
     if (kind === "pdf") setToast("Preparing PDF…");
     try {
-      const doc = await requestPageExport();
+      const doc = await loadExportDoc();
       const title = readPageTitle();
       if (!doc || (pageIsEmpty(doc) && isGhostTitle(title))) {
         setToast(doc ? "This page is empty" : "This page is still opening");
@@ -118,26 +127,33 @@ export function PageActionsMenu({
         workspace?.docs.find((item) => item.id === documentId)?.icon,
       );
       const emoji = icon?.kind === "emoji" ? icon.emoji : null;
+      let name = "";
+      let file: Blob | null = null;
+      let text: { mime: string; body: string } | null = null;
       if (kind === "md") {
-        const name = exportFileName(title, "md");
-        downloadText(name, "text/markdown", pageToMarkdown(doc, title));
-        setToast(`Downloaded ${name}`);
-        return;
+        name = exportFileName(title, "md");
+        text = { mime: "text/markdown", body: pageToMarkdown(doc, title) };
+      } else if (kind === "pdf") {
+        name = exportFileName(title, "pdf");
+        file = await pageToPdf(doc, title, emoji);
+      } else {
+        name = exportFileName(title, "html");
+        text = {
+          mime: "text/html",
+          body: await pageToHtml(doc, title, {
+            emoji,
+            extraCss: katexCssFromDocument(),
+          }),
+        };
       }
-      if (kind === "pdf") {
-        const name = exportFileName(title, "pdf");
-        downloadBlob(name, await pageToPdf(doc, title, emoji));
-        setToast(`Downloaded ${name}`);
-        return;
-      }
-      const name = exportFileName(title, "html");
-      const html = await pageToHtml(doc, title, {
-        emoji,
-        extraCss: katexCssFromDocument(),
+      await new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve()));
       });
-      downloadText(name, "text/html", html);
+      if (file) downloadBlob(name, file);
+      else if (text) downloadText(name, text.mime, text.body);
       setToast(`Downloaded ${name}`);
-    } catch {
+    } catch (error) {
+      console.error("Could not export this page", error);
       setToast("Couldn't export this page");
     } finally {
       exporting.current = false;

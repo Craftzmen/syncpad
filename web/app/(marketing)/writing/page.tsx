@@ -1,6 +1,28 @@
 import type { Metadata } from "next";
+import type { LucideIcon } from "lucide-react";
+import {
+  Bookmark,
+  Code,
+  Heading1,
+  Heading2,
+  Image as ImageIcon,
+  List,
+  ListOrdered,
+  ListTodo,
+  ListTree,
+  MessageSquare,
+  Minus,
+  Quote,
+  Sigma,
+  SquareFunction,
+  Table,
+  Type,
+  Video,
+  Workflow,
+  ChevronsUpDown,
+} from "lucide-react";
 
-import { Band, Intro, Scene } from "@/components/marketing/frame";
+import { Band, Intro, Mark, Scene } from "@/components/marketing/frame";
 import { ComposedPage, PagePicture } from "@/components/marketing/scenes";
 
 export const metadata: Metadata = {
@@ -63,6 +85,28 @@ const GROUPS = [
   },
 ] as const;
 
+const BLOCK_ICONS: Record<string, LucideIcon> = {
+  Text: Type,
+  "To-do list": ListTodo,
+  "Heading 1": Heading1,
+  "Bulleted list": List,
+  Callout: MessageSquare,
+  "Heading 2 and Heading 3": Heading2,
+  "Numbered list": ListOrdered,
+  Toggle: ChevronsUpDown,
+  Quote,
+  Divider: Minus,
+  Code,
+  Image: ImageIcon,
+  Video,
+  Bookmark,
+  Table,
+  "Inline equation": Sigma,
+  "Block equation": SquareFunction,
+  Mermaid: Workflow,
+  "Table of contents": ListTree,
+};
+
 export default function WritingPage() {
   return (
     <>
@@ -90,9 +134,12 @@ export default function WritingPage() {
           ) : null}
           <ul className="mt-8 grid gap-3 sm:grid-cols-2">
             {group.items.map(([name, detail]) => (
-              <li key={name} className="rounded-2xl border border-black/[0.06] bg-white px-4 py-4">
-                <h3 className="text-[15px] font-semibold tracking-[-0.02em]">{name}</h3>
-                <p className="mt-1.5 text-[14px] leading-6 text-black/60">{detail}</p>
+              <li key={name} className="flex items-start gap-3 rounded-2xl border border-black/[0.06] bg-white px-4 py-4">
+                <Mark icon={BLOCK_ICONS[name]} />
+                <div className="min-w-0">
+                  <h3 className="text-[15px] font-semibold tracking-[-0.02em]">{name}</h3>
+                  <p className="mt-1 text-[14px] leading-6 text-black/60">{detail}</p>
+                </div>
               </li>
             ))}
           </ul>

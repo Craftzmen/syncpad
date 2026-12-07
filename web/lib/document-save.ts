@@ -1,3 +1,4 @@
+import { writeNoteCache } from "@/lib/note-cache";
 import { canonicalTitle } from "@/lib/page-title";
 
 type Queue = {
@@ -8,6 +9,22 @@ type Queue = {
 
 const titles = new Map<string, Queue>();
 const states = new Map<string, Queue>();
+const cacheTimers = new Map<string, number>();
+
+function rememberNote(documentId: string, state: string) {
+  if (typeof window === "undefined") return;
+  const pending = cacheTimers.get(documentId);
+  if (pending) window.clearTimeout(pending);
+  const write = () => {
+    cacheTimers.delete(documentId);
+    void writeNoteCache(documentId, state);
+  };
+  if (document.visibilityState === "hidden") {
+    write();
+    return;
+  }
+  cacheTimers.set(documentId, window.setTimeout(write, 2000));
+}
 
 function queueFor(map: Map<string, Queue>, id: string) {
   const existing = map.get(id);
@@ -71,6 +88,7 @@ export function persistDocumentState(documentId: string, state: string) {
   if (!state || state.length > 12_000_000) return;
   const queue = queueFor(states, documentId);
   queue.next = state;
+  rememberNote(documentId, state);
   void drain(queue, async (value) => {
     const res = await fetch(`/api/documents/${documentId}/state`, {
       method: "PUT",

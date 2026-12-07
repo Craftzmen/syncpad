@@ -61,7 +61,9 @@ import {
   replaceDocumentFragment,
   type CollabSession,
 } from "@/lib/collaboration";
+import { fetchDocumentState } from "@/lib/document-state";
 import { persistDocumentState } from "@/lib/document-save";
+import { readNoteCache, writeNoteCache } from "@/lib/note-cache";
 import { localChangesMissing, patchLiveBinding, pushEditorToYjs } from "@/lib/sync-editor";
 import { colorFromId } from "@/lib/user-color";
 import type { SlashCommandItem } from "@/components/editor/slash-extension";
@@ -650,7 +652,7 @@ export default function Editor({
       shown = true;
       if (!cancelled) setNoteReady(true);
     };
-    if (alreadyOpen && current.ydoc.getXmlFragment("default").length > 0) {
+    if (initialState || (alreadyOpen && current.ydoc.getXmlFragment("default").length > 0)) {
       ready();
     }
     const provider = current.provider;
@@ -658,29 +660,25 @@ export default function Editor({
       if (provider.synced) ready();
       provider.on("synced", ready);
     }
-    const loadSavedNote = async () => {
-      if (shown) return;
-      if (initialState) {
+    void readNoteCache(docId).then((cached) => {
+      if (cancelled || !cached) return;
+      openSession(docId, bootstrap, cached);
+      ready();
+    });
+    void fetchDocumentState(docId)
+      .then((state) => {
+        if (cancelled || state == null) return;
+        if (state) {
+          openSession(docId, bootstrap, state);
+          void writeNoteCache(docId, state);
+        }
         ready();
-        return;
-      }
-      try {
-        const response = await fetch(`/api/documents/${docId}/state`, { cache: "no-store" });
-        if (!response.ok) return;
-        const body = (await response.json()) as { state?: string | null };
-        if (cancelled) return;
-        if (body.state) openSession(docId, bootstrap, body.state);
-        ready();
-      } catch {
-        ready();
-      }
-    };
-    const backup = window.setTimeout(() => {
-      void loadSavedNote();
-    }, provider ? 800 : 0);
+      })
+      .catch(() => {
+        // The live session can still open the note.
+      });
     return () => {
       cancelled = true;
-      window.clearTimeout(backup);
       provider?.off("synced", ready);
     };
   }, [docId, token, role, userId, name, image, initialState]);

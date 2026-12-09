@@ -68,7 +68,9 @@ import { readNoteCache, writeNoteCache } from "@/lib/note-cache";
 import { localChangesMissing, patchLiveBinding, pushEditorToYjs } from "@/lib/sync-editor";
 import { colorFromId } from "@/lib/user-color";
 import type { SlashCommandItem } from "@/components/editor/slash-extension";
+import { InlineAi } from "@/components/editor/InlineAi";
 import { clearAskAiContext, setAskAiContext } from "@/lib/ask-ai-context";
+import { requestInlineAi } from "@/lib/inline-ai-events";
 
 type InnerProps = {
   docId: string;
@@ -370,6 +372,18 @@ function CollabEditor({ docId, session }: InnerProps) {
         },
         handleKeyDown(view, event) {
           if (event.shiftKey || event.metaKey || event.ctrlKey || event.altKey) return false;
+          if (event.key === " " && role === "edit") {
+            const { $from } = view.state.selection;
+            if (
+              view.state.selection.empty &&
+              $from.parent.type.name === "paragraph" &&
+              $from.parent.textContent.length === 0
+            ) {
+              event.preventDefault();
+              requestInlineAi({ anchor: "caret" });
+              return true;
+            }
+          }
           if (event.key === "Backspace") {
             const empty = emptyLineAboveContent(view.state);
             if (empty) {
@@ -614,6 +628,13 @@ function CollabEditor({ docId, session }: InnerProps) {
           setSlashOpen(false);
         }}
       />
+      {editor && role === "edit" ? (
+        <InlineAi
+          editor={editor}
+          documentId={docId}
+          getPageText={() => editor.getText()}
+        />
+      ) : null}
       <PresenceAvatars provider={session.provider} />
       <div className="relative w-full text-left" ref={frameRef}>
         {editor && role === "edit" ? (

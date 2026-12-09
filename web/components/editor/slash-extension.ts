@@ -29,7 +29,7 @@ export function setSlashKeyHandler(
 export const defaultSlashItems: SlashCommandItem[] = [
   {
     title: "Ask AI",
-    description: "Draft or answer using Gemini (free)",
+    description: "Inline AI at the cursor",
     group: "Suggested",
     command: (editor, range) => {
       void runAskAi(editor, range);

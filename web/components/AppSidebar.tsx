@@ -16,6 +16,7 @@ import {
   Pin,
   Search,
   Settings,
+  Sparkles,
   SquarePen,
   Star,
   Trash2,
@@ -131,6 +132,12 @@ export function AppSidebar({
             active={pathname === "/dashboard"}
           />
           <RailButton
+            icon={Sparkles}
+            label="AI chat"
+            href="/ai"
+            active={pathname.startsWith("/ai")}
+          />
+          <RailButton
             icon={Settings}
             label="Settings"
             href="/settings"
@@ -234,6 +241,16 @@ export function AppSidebar({
           >
             <LayoutTemplate className="size-4 text-[#0d0d0d]/80" strokeWidth={1.75} />
             Templates
+          </Link>
+          <Link
+            href="/ai"
+            className={cn(
+              "mx-2 flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] hover:bg-black/[0.04]",
+              pathname.startsWith("/ai") && "bg-black/[0.06] font-medium",
+            )}
+          >
+            <Sparkles className="size-4 text-[#6b4fe6]" strokeWidth={1.75} />
+            AI chat
           </Link>
 
           <nav className="mt-3 min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-2 pb-3">

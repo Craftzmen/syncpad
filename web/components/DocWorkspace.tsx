@@ -11,6 +11,7 @@ import { DocumentTitle } from "@/components/DocumentTitle";
 import { CoverPicker } from "@/components/CoverPicker";
 import { PageIconView } from "@/components/PageIconView";
 import { useWorkspace } from "@/components/WorkspaceShell";
+import { AiFab } from "@/components/AiFab";
 import { GetStarted, IconPicker } from "@/components/PageChrome";
 import {
   Dialog,
@@ -841,6 +842,7 @@ export function DocWorkspace({
           </div>
         </DialogContent>
       </Dialog>
+      {canEdit && !trashed ? <AiFab /> : null}
     </div>
   );
 }

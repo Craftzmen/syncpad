@@ -32,6 +32,8 @@ import {
 import { cn } from "@/lib/utils";
 
 const CARD_MIME = "application/x-syncpad-card";
+const DRAG_GHOST =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 let draggingCard: string | null = null;
 
 const PRIORITY_LABEL: Record<Exclude<KanbanPriority, "">, string> = {
@@ -154,8 +156,12 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
   }
 
   return (
-    <NodeViewWrapper className="kanban-block my-3 block max-w-full" data-kanban="" contentEditable={false}>
-      <div className="flex max-w-full items-start gap-2.5 overflow-x-auto pb-2" data-kanban-ui="">
+    <NodeViewWrapper
+      className="kanban-block my-3 block max-w-full select-none"
+      data-kanban=""
+      contentEditable={false}
+    >
+      <div className="flex max-w-full items-start gap-2.5 overflow-x-auto pb-2 select-none" data-kanban-ui="">
         {columns.map((column, index) => {
           const tone = KANBAN_TONE_STYLE[columnTone(column, index)];
           return (
@@ -182,7 +188,7 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                     value={column.title}
                     aria-label="Status name"
                     onChange={(event) => renameColumn(column.id, event.target.value)}
-                    className="h-7 min-w-0 flex-1 border-0 bg-transparent px-0 text-[14px] font-medium shadow-none focus-visible:ring-0"
+                    className="h-7 min-w-0 flex-1 select-text border-0 bg-transparent px-0 text-[14px] font-medium shadow-none focus-visible:ring-0"
                   />
                 ) : (
                   <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{column.title}</span>
@@ -203,8 +209,13 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
               </div>
               <div className="flex min-h-[44px] flex-col gap-1.5 px-0.5 py-1">
                 {column.cards.map((card) => (
-                  <div key={card.id}>
-                    {overCard === card.id ? <div className="mb-1.5 h-0.5 rounded-full bg-[#37352f]/25" /> : null}
+                  <div key={card.id} className="relative">
+                    {overCard === card.id ? (
+                      <div
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-1 -top-1 h-0.5 rounded-full bg-[#2383e2]/70"
+                      />
+                    ) : null}
                     <div
                       role="button"
                       tabIndex={0}
@@ -216,8 +227,14 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                         draggingCard = `${column.id}:${card.id}`;
                         event.dataTransfer.setData(CARD_MIME, draggingCard);
                         event.dataTransfer.effectAllowed = "move";
+                        document.body.style.userSelect = "none";
+                        window.getSelection()?.removeAllRanges();
+                        const ghost = new Image();
+                        ghost.src = DRAG_GHOST;
+                        event.dataTransfer.setDragImage(ghost, 0, 0);
                       }}
                       onDragEnd={() => {
+                        document.body.style.userSelect = "";
                         draggingCard = null;
                         setOverColumn(null);
                         setOverCard(null);
@@ -282,6 +299,12 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                     </div>
                   </div>
                 ))}
+                {overColumn === column.id && !overCard ? (
+                  <div
+                    aria-hidden
+                    className="mx-1 mt-0.5 h-0.5 rounded-full bg-[#2383e2]/70"
+                  />
+                ) : null}
               </div>
               {editable ? (
                 <Button
@@ -639,7 +662,7 @@ export const Kanban = Node.create({
   name: "kanban",
   group: "block",
   atom: true,
-  draggable: true,
+  draggable: false,
   selectable: true,
 
   addAttributes() {

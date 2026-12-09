@@ -1089,3 +1089,50 @@
     0 0 0 2px #fff,
     0 4px 14px rgba(0, 0, 0, 0.28);
 }
+
+.kanban-block .kanban-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.kanban-block .kanban-scroll::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+.kanban-block .kanban-card {
+  transition:
+    transform 0.18s ease,
+    opacity 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.kanban-block .kanban-drop-slot {
+  animation: kanban-slot-in 0.14s ease-out;
+}
+
+@keyframes kanban-slot-in {
+  from {
+    opacity: 0;
+    transform: scaleY(0.82);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+body.kanban-drag-active {
+  cursor: grabbing !important;
+}
+
+body.kanban-drag-active * {
+  cursor: grabbing !important;
+}
+
+body.kanban-drag-active .kanban-block [data-kanban-ui] input,
+body.kanban-drag-active .kanban-block [data-kanban-ui] textarea,
+body.kanban-drag-active .kanban-block [data-kanban-ui] button {
+  cursor: grabbing !important;
+}

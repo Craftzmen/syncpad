@@ -32,9 +32,31 @@ import {
 import { cn } from "@/lib/utils";
 
 const CARD_MIME = "application/x-syncpad-card";
-const DRAG_GHOST =
-  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 let draggingCard: string | null = null;
+
+function attachDragPreview(event: DragEvent, source: HTMLElement) {
+  const rect = source.getBoundingClientRect();
+  const preview = source.cloneNode(true) as HTMLElement;
+  preview.style.position = "fixed";
+  preview.style.left = "-10000px";
+  preview.style.top = "0";
+  preview.style.width = `${rect.width}px`;
+  preview.style.pointerEvents = "none";
+  preview.style.transform = "rotate(-1.5deg)";
+  preview.style.opacity = "1";
+  preview.style.boxShadow =
+    "0 16px 40px rgba(15, 15, 15, 0.18), 0 0 0 1px rgba(15, 15, 15, 0.08)";
+  preview.classList.add("kanban-drag-preview");
+  document.body.appendChild(preview);
+  const offsetX = Math.min(Math.max(event.clientX - rect.left, 12), rect.width - 12);
+  const offsetY = Math.min(Math.max(event.clientY - rect.top, 12), Math.max(20, rect.height - 12));
+  event.dataTransfer.setDragImage(preview, offsetX, offsetY);
+  const cleanup = () => {
+    preview.remove();
+    window.removeEventListener("dragend", cleanup);
+  };
+  window.addEventListener("dragend", cleanup, { once: true });
+}
 
 const PRIORITY_LABEL: Record<Exclude<KanbanPriority, "">, string> = {
   low: "Low",
@@ -76,6 +98,7 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
   const columns = parseBoard(node.attrs.board);
   const [overColumn, setOverColumn] = useState<string | null>(null);
   const [overCard, setOverCard] = useState<string | null>(null);
+  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const skipClick = useRef(false);
   const open = openId ? findCard(columns, openId) : null;
@@ -161,13 +184,20 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
       data-kanban=""
       contentEditable={false}
     >
-      <div className="flex max-w-full items-start gap-2.5 overflow-x-auto pb-2 select-none" data-kanban-ui="">
+      <div
+        className="kanban-scroll flex max-w-full items-start gap-2.5 overflow-x-auto overflow-y-hidden py-1 select-none"
+        data-kanban-ui=""
+      >
         {columns.map((column, index) => {
           const tone = KANBAN_TONE_STYLE[columnTone(column, index)];
           return (
             <div
               key={column.id}
-              className={cn("flex w-[268px] shrink-0 flex-col rounded-xl p-1.5", tone.column, overColumn === column.id && "ring-2 ring-black/10")}
+              className={cn(
+                "flex w-[268px] shrink-0 flex-col rounded-xl p-1.5 transition-colors duration-150",
+                tone.column,
+                overColumn === column.id && draggingCard && "bg-black/[0.03]",
+              )}
               onDragOver={(event) => {
                 if (!editable || !draggingCard) return;
                 event.preventDefault();
@@ -209,11 +239,11 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
               </div>
               <div className="flex min-h-[44px] flex-col gap-1.5 px-0.5 py-1">
                 {column.cards.map((card) => (
-                  <div key={card.id} className="relative">
-                    {overCard === card.id ? (
+                  <div key={card.id} className="kanban-card-slot">
+                    {overCard === card.id && draggingCard ? (
                       <div
                         aria-hidden
-                        className="pointer-events-none absolute inset-x-1 -top-1 h-0.5 rounded-full bg-[#2383e2]/70"
+                        className="kanban-drop-slot mb-1.5 h-[3.25rem] rounded-lg border-2 border-dashed border-[#2383e2]/35 bg-[#2383e2]/[0.07]"
                       />
                     ) : null}
                     <div
@@ -223,19 +253,22 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                       draggable={editable}
                       onDragStart={(event) => {
                         if (!editable) return;
+                        const target = event.currentTarget;
                         skipClick.current = true;
                         draggingCard = `${column.id}:${card.id}`;
+                        setDraggingCardId(card.id);
                         event.dataTransfer.setData(CARD_MIME, draggingCard);
                         event.dataTransfer.effectAllowed = "move";
+                        document.body.classList.add("kanban-drag-active");
                         document.body.style.userSelect = "none";
                         window.getSelection()?.removeAllRanges();
-                        const ghost = new Image();
-                        ghost.src = DRAG_GHOST;
-                        event.dataTransfer.setDragImage(ghost, 0, 0);
+                        attachDragPreview(event, target);
                       }}
                       onDragEnd={() => {
+                        document.body.classList.remove("kanban-drag-active");
                         document.body.style.userSelect = "";
                         draggingCard = null;
+                        setDraggingCardId(null);
                         setOverColumn(null);
                         setOverCard(null);
                       }}
@@ -261,9 +294,11 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                         }
                       }}
                       className={cn(
-                        "cursor-grab rounded-lg bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,15,15,0.05),0_0_0_1px_rgba(15,15,15,0.05)] active:cursor-grabbing",
+                        "kanban-card cursor-grab rounded-lg bg-white px-3 py-2.5 text-left shadow-[0_1px_2px_rgba(15,15,15,0.05),0_0_0_1px_rgba(15,15,15,0.05)] active:cursor-grabbing",
                         "hover:shadow-[0_4px_12px_rgba(15,15,15,0.08),0_0_0_1px_rgba(15,15,15,0.06)]",
                         openId === card.id && "ring-2 ring-[#37352f]/15",
+                        draggingCardId === card.id &&
+                          "scale-[0.98] border border-dashed border-[#37352f]/20 opacity-40 shadow-none",
                       )}
                     >
                       <p className={cn("text-[14px] leading-5 font-medium text-[#37352f]", !card.title && "font-normal text-[#37352f]/35")}>
@@ -299,10 +334,10 @@ function KanbanView({ node, updateAttributes, editor }: ReactNodeViewProps) {
                     </div>
                   </div>
                 ))}
-                {overColumn === column.id && !overCard ? (
+                {overColumn === column.id && !overCard && draggingCard ? (
                   <div
                     aria-hidden
-                    className="mx-1 mt-0.5 h-0.5 rounded-full bg-[#2383e2]/70"
+                    className="kanban-drop-slot mt-1 h-[3.25rem] rounded-lg border-2 border-dashed border-[#2383e2]/35 bg-[#2383e2]/[0.07]"
                   />
                 ) : null}
               </div>

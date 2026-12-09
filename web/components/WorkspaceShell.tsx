@@ -56,11 +56,13 @@ export function WorkspaceShell({
   userName,
   userImage,
   children,
+  railOnly = false,
 }: {
   documents: SidebarDoc[];
   userName?: string | null;
   userImage?: string | null;
   children: ReactNode;
+  railOnly?: boolean;
 }) {
   const router = useRouter();
   const [docs, setDocs] = useState(() => mergeServerDocs(documents));
@@ -187,6 +189,7 @@ export function WorkspaceShell({
           userName={userName}
           userImage={userImage}
           creating={creating}
+          railOnly={railOnly}
           onSearch={() => setCommandOpen(true)}
         />
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white">

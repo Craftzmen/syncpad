@@ -51,24 +51,27 @@ export function AppSidebar({
   userImage,
   onSearch,
   creating = false,
+  railOnly = false,
 }: {
   documents: SidebarDoc[];
   userName?: string | null;
   userImage?: string | null;
   onSearch?: () => void;
   creating?: boolean;
+  railOnly?: boolean;
 }) {
   const pathname = usePathname();
   const createDoc = useCreateDoc();
   const onSettings = pathname === "/settings";
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(railOnly);
   const [pinnedOpen, setPinnedOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [signOutOpen, setSignOutOpen] = useState(false);
 
   useEffect(() => {
+    if (railOnly) return;
     setCollapsed(window.localStorage.getItem(COLLAPSED_KEY) === "1");
-  }, []);
+  }, [railOnly]);
 
   function toggleCollapsed() {
     setCollapsed((current) => {
@@ -89,13 +92,13 @@ export function AppSidebar({
     <aside
       className={cn(
         "flex h-full min-h-0 shrink-0 overflow-hidden border-r border-black/[0.06] bg-[#f9f9f9] text-[#0d0d0d] transition-[width] duration-200 ease-out",
-        collapsed ? "w-[52px]" : "w-[292px]",
+        railOnly || collapsed ? "w-[52px]" : "w-[292px]",
       )}
     >
       <div
         className={cn(
           "flex w-[52px] shrink-0 flex-col items-center",
-          !collapsed && "border-r border-black/[0.06]",
+          !collapsed && !railOnly && "border-r border-black/[0.06]",
         )}
       >
         <div className="flex h-[52px] w-full items-center justify-center">
@@ -109,7 +112,7 @@ export function AppSidebar({
         </div>
 
         <div className="flex flex-col items-center gap-0.5">
-          {collapsed ? (
+          {collapsed && !railOnly ? (
             <RailButton icon={PanelLeft} label="Open sidebar" onClick={toggleCollapsed} />
           ) : null}
           <RailButton
@@ -143,7 +146,7 @@ export function AppSidebar({
             href="/settings"
             active={onSettings}
           />
-          {collapsed ? (
+          {collapsed || railOnly ? (
             <RailButton
               icon={Trash2}
               label="Trash"
@@ -199,7 +202,7 @@ export function AppSidebar({
         </div>
       </div>
 
-      {collapsed ? null : (
+      {collapsed || railOnly ? null : (
         <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex h-[52px] items-center pr-1.5 pl-3">
             <span className="text-[15px] font-semibold tracking-[-0.02em]">SyncPad</span>

@@ -1,13 +1,11 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import Link from "next/link";
 import {
   ArrowUp,
   Loader2,
   PanelLeftClose,
   Plus,
-  SquarePen,
   Trash2,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -29,13 +27,7 @@ type ChatMessage = {
   createdAt: string;
 };
 
-export function AiChatWorkspace({
-  userName,
-  userImage,
-}: {
-  userName?: string | null;
-  userImage?: string | null;
-}) {
+export function AiChatWorkspace() {
   const [chats, setChats] = useState<ChatSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -162,7 +154,6 @@ export function AiChatWorkspace({
   }
 
   const hasThread = messages.length > 0 || loading;
-  const initial = (userName?.trim()?.[0] ?? "S").toUpperCase();
 
   if (booting) {
     return (
@@ -180,15 +171,8 @@ export function AiChatWorkspace({
           sidebarOpen ? "w-[260px]" : "w-0 overflow-hidden border-r-0",
         )}
       >
-        <div className="flex h-12 items-center gap-2 px-3">
-          <Link
-            href="/dashboard"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#37352f] text-[11px] font-bold text-white"
-            title="Back to SyncPad"
-          >
-            S
-          </Link>
-          <span className="text-[14px] font-semibold text-[#37352f]">SyncPad AI</span>
+        <div className="flex h-12 items-center px-3">
+          <span className="text-[14px] font-semibold text-[#37352f]">Chats</span>
         </div>
         <NewChatButton onClick={newChat} />
         <ChatHistoryList
@@ -197,25 +181,9 @@ export function AiChatWorkspace({
           onSelect={setActiveId}
           onDelete={(id) => void deleteChat(id)}
         />
-        <div className="mt-auto border-t border-black/[0.06] p-3">
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-[#37352f]/70 hover:bg-black/[0.04]"
-          >
-            <SquarePen className="size-4 shrink-0" strokeWidth={1.75} />
-            Back to pages
-          </Link>
-          <div className="mt-2 flex items-center gap-2 px-2 py-1">
-            {userImage ? (
-              <img src={userImage} alt="" className="size-7 rounded-full object-cover" />
-            ) : (
-              <span className="flex size-7 items-center justify-center rounded-full bg-[#e8e8e8] text-[12px] font-medium">
-                {initial}
-              </span>
-            )}
-            <span className="truncate text-[13px] text-[#37352f]/80">{userName ?? "You"}</span>
-          </div>
-        </div>
+        <p className="mt-auto border-t border-black/[0.06] p-3 text-[11px] leading-4 text-[#37352f]/40">
+          Home, search, and settings are on the icon rail.
+        </p>
       </aside>
 
       <main className="relative flex min-w-0 flex-1 flex-col bg-white">

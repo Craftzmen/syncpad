@@ -525,7 +525,9 @@ function PageLink({
           ) : (
             <FileText className="size-4 shrink-0 text-[#8e8e8e]" strokeWidth={1.75} />
           )}
-          <span className="truncate">{displayPageTitle(doc.title)}</span>
+          <span className="min-w-0 flex-1 truncate" title={displayPageTitle(doc.title)}>
+            {displayPageTitle(doc.title)}
+          </span>
           {doc.isPinned && !plain ? (
             <Pin
               className={cn(

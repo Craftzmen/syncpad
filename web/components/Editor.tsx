@@ -281,6 +281,10 @@ function CollabEditor({ docId, session }: InnerProps) {
         codeBlock: false,
         link: false,
         underline: false,
+        dropcursor: {
+          color: "rgba(35, 131, 226, 0.5)",
+          width: 2,
+        },
       }),
       SyncCodeBlock,
       TaskList,
@@ -336,7 +340,9 @@ function CollabEditor({ docId, session }: InnerProps) {
                 label.classList.add("collaboration-carets__label");
                 label.style.setProperty("background-color", color, "important");
                 label.style.setProperty("color", "#fff", "important");
-                label.textContent = user.name || "Someone";
+                const displayName = (user.name || "Someone").trim();
+                label.textContent = displayName;
+                label.title = displayName;
                 cursor.append(label);
                 return cursor;
               },

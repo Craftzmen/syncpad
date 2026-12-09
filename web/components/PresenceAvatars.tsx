@@ -56,7 +56,7 @@ export function PresenceAvatars({ provider }: { provider: HocuspocusProvider | n
   const extra = users.length - shown.length;
 
   return createPortal(
-    <div className="mr-1.5 flex items-center" aria-label="People on this page">
+    <div className="mr-1.5 flex shrink-0 items-center" aria-label="People on this page">
       {shown.map((user, index) => {
         const label = user.self ? `${user.name ?? "You"} (you)` : (user.name ?? "Someone");
         return (

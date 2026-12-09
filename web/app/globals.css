@@ -827,18 +827,6 @@
     font-weight: 400;
   }
 
-  .tiptap .collaboration-carets__label {
-    border-radius: 3px 3px 3px 0;
-    font-size: 12px;
-    font-weight: 600;
-    left: -1px;
-    line-height: normal;
-    padding: 0.1rem 0.3rem;
-    position: absolute;
-    top: -1.4em;
-    user-select: none;
-    white-space: nowrap;
-  }
 }
 
 .tiptap.notion-editor ul[data-type="taskList"] {
@@ -1062,9 +1050,23 @@
   outline-offset: 2px;
 }
 
+.tiptap.notion-editor.ProseMirror {
+  overflow: visible;
+}
+
+.tiptap .ProseMirror-dropcursor {
+  border-top-color: rgba(35, 131, 226, 0.5) !important;
+  border-top-width: 2px !important;
+}
+
+body.kanban-drag-active .ProseMirror-dropcursor {
+  display: none !important;
+}
+
 .tiptap .collaboration-carets__caret {
   position: relative;
   z-index: 30;
+  overflow: visible;
   border-left: 2px solid currentColor;
   border-right: 0;
   margin-left: -1px;
@@ -1077,14 +1079,18 @@
   bottom: calc(100% + 4px);
   left: -2px;
   z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  max-width: min(280px, 72vw);
   border-radius: 999px;
-  padding: 3px 8px;
+  padding: 4px 10px;
   color: #fff !important;
   font-size: 12px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 1.25;
   letter-spacing: -0.01em;
   white-space: nowrap;
+  overflow: visible;
   box-shadow:
     0 0 0 2px #fff,
     0 4px 14px rgba(0, 0, 0, 0.28);

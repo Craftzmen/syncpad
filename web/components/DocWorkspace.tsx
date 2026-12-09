@@ -459,7 +459,7 @@ export function DocWorkspace({
       ) : null}
 
       <div className="relative flex min-h-0 min-w-0 flex-1">
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain scroll-pt-8">
         <div className="flex min-h-full flex-col">
           {cover ? (
             <div className="group/cover relative h-[30vh] min-h-[180px] w-full">
@@ -586,7 +586,7 @@ export function DocWorkspace({
               />
             </div>
 
-            <div className="mt-2 w-full flex-1 text-left">{children}</div>
+            <div className="mt-2 w-full flex-1 overflow-visible pt-6 text-left -mt-4">{children}</div>
             {isEmpty === true && canEdit ? <GetStarted /> : null}
           </article>
         </div>
@@ -718,10 +718,16 @@ export function DocWorkspace({
                         image={accessOwner.image}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-[#37352f]">
+                        <span
+                          className="block text-[13px] leading-5 font-medium break-words text-[#37352f]"
+                          title={accessOwner.name || "Owner"}
+                        >
                           {accessOwner.name || "Owner"}
                         </span>
-                        <span className="block truncate text-[12px] text-[#37352f]/50">
+                        <span
+                          className="block text-[12px] leading-5 break-all text-[#37352f]/50"
+                          title={accessOwner.email ?? undefined}
+                        >
                           {accessOwner.email}
                         </span>
                       </span>
@@ -735,10 +741,16 @@ export function DocWorkspace({
                         image={person.image}
                       />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-[#37352f]">
+                        <span
+                          className="block text-[13px] leading-5 font-medium break-words text-[#37352f]"
+                          title={person.name || person.email || undefined}
+                        >
                           {person.name || person.email}
                         </span>
-                        <span className="block truncate text-[12px] text-[#37352f]/50">
+                        <span
+                          className="block text-[12px] leading-5 break-all text-[#37352f]/50"
+                          title={person.email ?? undefined}
+                        >
                           {person.email}
                         </span>
                       </span>
@@ -769,10 +781,13 @@ export function DocWorkspace({
                     <li key={invite.email} className="flex items-center gap-2 rounded-lg px-1 py-1.5">
                       <AccessFace name={invite.email} image={null} />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-medium text-[#37352f]">
+                        <span
+                          className="block text-[13px] leading-5 font-medium break-all text-[#37352f]"
+                          title={invite.email}
+                        >
                           {invite.email}
                         </span>
-                        <span className="block text-[12px] text-[#37352f]/50">Invite sent</span>
+                        <span className="block text-[12px] leading-5 text-[#37352f]/50">Invite sent</span>
                       </span>
                       <select
                         aria-label={`Access for ${invite.email}`}

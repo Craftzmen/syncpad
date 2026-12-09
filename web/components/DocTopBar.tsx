@@ -101,7 +101,7 @@ export function DocTopBar({
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-11 shrink-0 items-center gap-1 bg-white px-2 sm:px-3">
+    <header className="sticky top-0 z-20 flex h-11 shrink-0 items-center gap-1 border-b border-black/[0.06] bg-white px-2 sm:px-3">
       <nav className="flex min-w-0 flex-1 items-center gap-0.5 text-sm text-[#37352f]/80">
         {icon ? (
           <span className="mr-1 inline-flex size-4 items-center justify-center">

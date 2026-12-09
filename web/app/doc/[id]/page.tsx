@@ -28,8 +28,8 @@ export default async function DocumentPage({ params }: PageProps) {
     .limit(1);
 
   if (!doc) {
-    for (let attempt = 0; attempt < 3 && !doc; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 40));
+    for (let attempt = 0; attempt < 10 && !doc; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 60 * (attempt + 1)));
       const [again] = await database
         .select()
         .from(documents)

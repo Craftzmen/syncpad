@@ -91,20 +91,19 @@ export function WorkspaceShell({
     rememberAdded(optimistic);
     setDocs((current) => [optimistic, ...current.filter((item) => item.id !== id)]);
     setCommandOpen(false);
-    if (!starter) router.push(`/doc/${id}`);
     try {
       const res = await fetch("/api/documents", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
         body: JSON.stringify(starter ? { id, template: starter.id } : { id }),
       });
       if (!res.ok) {
         rememberRemoved(id);
         setDocs((current) => current.filter((item) => item.id !== id));
-        if (!starter) router.push("/dashboard");
         return;
       }
-      if (starter) router.push(`/doc/${id}`);
+      router.push(`/doc/${id}`);
     } finally {
       creatingRef.current = false;
       setCreating(false);

@@ -132,8 +132,16 @@ export function WorkspaceShell({
     let stopped = false;
     const pull = async () => {
       try {
-        const response = await fetch("/api/documents", { cache: "no-store" });
-        if (!response.ok || stopped) return;
+        const response = await fetch("/api/documents", {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (stopped) return;
+        if (response.status === 401) {
+          stopped = true;
+          return;
+        }
+        if (!response.ok) return;
         const incoming = (await response.json()) as SidebarDoc[];
         if (!Array.isArray(incoming) || stopped) return;
         setDocs(mergeServerDocs(incoming));

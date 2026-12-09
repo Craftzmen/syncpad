@@ -111,12 +111,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (!request.nextUrl.pathname.startsWith("/dashboard")) {
         return true;
       }
-      if (auth?.user) return true;
-      const jar = request.cookies;
-      return (
-        jar.has("authjs.session-token") ||
-        jar.has("__Secure-authjs.session-token")
-      );
+      return Boolean(auth?.user?.id);
     },
   },
 });

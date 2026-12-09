@@ -1,26 +1,27 @@
 "use client";
 
+import { signOut } from "next-auth/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { endSession } from "@/app/actions/auth";
+
+function isNextRedirect(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "digest" in error &&
+    String((error as { digest?: string }).digest).startsWith("NEXT_REDIRECT")
+  );
+}
+
 export async function leaveSession() {
-  const csrfRes = await fetch("/api/auth/csrf");
-  const csrf = (await csrfRes.json().catch(() => ({}))) as { csrfToken?: string };
-  if (!csrf.csrfToken) {
-    throw new Error("Could not end this session. Try again.");
+  try {
+    await signOut({ callbackUrl: "/" });
+  } catch (error) {
+    if (isNextRedirect(error)) throw error;
+    await endSession();
   }
-  const res = await fetch("/api/auth/signout", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      csrfToken: csrf.csrfToken,
-      callbackUrl: `${location.origin}/`,
-    }),
-  });
-  if (!res.ok) {
-    throw new Error("Could not end this session. Try again.");
-  }
-  window.location.assign("/");
 }
 
 export function SignOutDialog({
@@ -78,7 +79,12 @@ export function SignOutDialog({
     try {
       await leaveSession();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not end this session. Try again.");
+      if (isNextRedirect(caught)) return;
+      const message =
+        caught instanceof Error && caught.message !== "Failed to fetch"
+          ? caught.message
+          : "Could not end this session. Try again.";
+      setError(message);
       setSigningOut(false);
     }
   }

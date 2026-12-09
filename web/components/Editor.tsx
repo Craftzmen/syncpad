@@ -68,6 +68,7 @@ import { readNoteCache, writeNoteCache } from "@/lib/note-cache";
 import { localChangesMissing, patchLiveBinding, pushEditorToYjs } from "@/lib/sync-editor";
 import { colorFromId } from "@/lib/user-color";
 import type { SlashCommandItem } from "@/components/editor/slash-extension";
+import { clearAskAiContext, setAskAiContext } from "@/lib/ask-ai-context";
 
 type InnerProps = {
   docId: string;
@@ -427,6 +428,12 @@ function CollabEditor({ docId, session }: InnerProps) {
       image: session.image ?? undefined,
     });
   }, [editor, session.image, session.provider, session.userId, userColor, userName]);
+
+  useEffect(() => {
+    if (!editor || role !== "edit") return;
+    setAskAiContext(docId, () => editor.getText());
+    return () => clearAskAiContext();
+  }, [docId, editor, role]);
 
   useEffect(() => {
     if (!editor) return;

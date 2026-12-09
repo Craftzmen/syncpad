@@ -3,8 +3,10 @@ import type { Editor, JSONContent, Range } from "@tiptap/core";
 import Suggestion from "@tiptap/suggestion";
 
 import { focusToggleSummary, insertMermaid } from "@/components/editor/blocks";
-import { defaultBoardJson } from "@/lib/kanban";
 import { askImage, askText, askVideo } from "@/components/editor/editor-prompt";
+import { blockContent, placeContent } from "@/components/editor/slash-placement";
+import { runAskAi } from "@/lib/ask-ai";
+import { defaultBoardJson } from "@/lib/kanban";
 
 export type SlashGroup = "Suggested" | "Basic blocks" | "Media" | "Advanced";
 
@@ -24,31 +26,15 @@ export function setSlashKeyHandler(
   slashKeyHandler = handler;
 }
 
-function placeContent(editor: Editor, range: Range, node: JSONContent | JSONContent[], block: boolean) {
-  if (!block) {
-    editor.chain().focus().insertContentAt(range, node).run();
-    return;
-  }
-  editor.chain().focus().deleteRange(range).run();
-  const { $from } = editor.state.selection;
-  if ($from.parent.type.name === "paragraph" && $from.parent.textContent.length === 0) {
-    editor
-      .chain()
-      .focus()
-      .insertContentAt({ from: $from.before(), to: $from.after() }, node)
-      .run();
-    return;
-  }
-  editor.chain().focus().insertContentAt($from.after(), node).run();
-}
-
-function blockContent(text = ""): { type: "paragraph"; content?: { type: "text"; text: string }[] } {
-  return text
-    ? { type: "paragraph", content: [{ type: "text", text }] }
-    : { type: "paragraph" };
-}
-
 export const defaultSlashItems: SlashCommandItem[] = [
+  {
+    title: "Ask AI",
+    description: "Draft or answer using Gemini (free)",
+    group: "Suggested",
+    command: (editor, range) => {
+      void runAskAi(editor, range);
+    },
+  },
   {
     title: "Text",
     description: "Plain paragraph",

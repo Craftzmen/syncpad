@@ -17,6 +17,7 @@ import {
   Minus,
   Quote,
   Sigma,
+  Sparkles,
   SquareCheck,
   Table,
   Type,
@@ -31,6 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const ICONS: Record<string, typeof Type> = {
+  "Ask AI": Sparkles,
   Text: Type,
   "Heading 1": Heading1,
   "Heading 2": Heading2,

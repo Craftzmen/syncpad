@@ -161,10 +161,10 @@ export function AiChatWorkspace() {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <aside className="flex w-[260px] shrink-0 flex-col border-r border-black/[0.06] bg-[#f9f9f9]">
+      <aside className="flex w-[260px] shrink-0 flex-col border-r border-black/[0.06] bg-[#fbfbfb]">
         <div className="flex items-center gap-2 border-b border-black/[0.06] px-3 py-3">
-          <Sparkles className="size-4 text-[#6b4fe6]" />
-          <span className="text-[14px] font-semibold text-[#37352f]">AI chats</span>
+          <Sparkles className="size-4 text-[#37352f]/45" strokeWidth={1.75} />
+          <span className="text-[14px] font-medium text-[#37352f]">Chats</span>
           <button
             type="button"
             title="New chat"
@@ -219,10 +219,12 @@ export function AiChatWorkspace() {
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6">
           {messages.length === 0 && !loading ? (
             <div className="mx-auto max-w-lg pt-16 text-center">
-              <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-[#f5f3ff]">
-                <Sparkles className="size-6 text-[#6b4fe6]" />
+              <div className="mx-auto flex size-11 items-center justify-center rounded-xl border border-black/[0.06] bg-white">
+                <Sparkles className="size-5 text-[#37352f]/40" strokeWidth={1.75} />
               </div>
-              <h2 className="mt-4 text-xl font-semibold text-[#37352f]">How can I help?</h2>
+              <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] text-[#37352f]">
+                Ask anything
+              </h2>
               <p className="mt-2 text-[14px] leading-6 text-[#37352f]/55">
                 Full chat history is saved here. On any page, use Space on an empty line for inline AI.
               </p>

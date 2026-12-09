@@ -1,9 +1,12 @@
+import { auth } from "@/auth";
 import { AiChatWorkspace } from "@/components/AiChatWorkspace";
 
-export default function AiPage() {
+export default async function AiPage() {
+  const session = await auth();
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-      <AiChatWorkspace />
-    </div>
+    <AiChatWorkspace
+      userName={session?.user?.name ?? null}
+      userImage={session?.user?.image ?? null}
+    />
   );
 }

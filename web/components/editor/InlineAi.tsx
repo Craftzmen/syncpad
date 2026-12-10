@@ -1,9 +1,10 @@
 "use client";
 
 import type { Editor } from "@tiptap/core";
-import { ArrowUp, Loader2, Sparkles } from "lucide-react";
+import { ArrowUp, List, ListChecks, Loader2, PenLine, Sparkles, WandSparkles } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { AssistantMarkdown } from "@/components/ai/AssistantMarkdown";
 import { fetchAskAi } from "@/lib/ask-ai-client";
 import { insertPlainAiText } from "@/lib/insert-ai-text";
 import {
@@ -14,11 +15,30 @@ import {
 import { cn } from "@/lib/utils";
 
 const QUICK = [
-  { label: "Continue writing", prompt: "Continue writing from the document context in the same voice." },
-  { label: "Summarize", prompt: "Summarize this page in concise bullet points." },
-  { label: "Action items", prompt: "List clear action items from this page." },
-  { label: "Improve writing", prompt: "Improve clarity and tone of the relevant content. Return only the revised text." },
+  {
+    label: "Continue writing",
+    prompt: "Continue writing from the document context in the same voice.",
+    icon: PenLine,
+  },
+  {
+    label: "Summarize",
+    prompt: "Summarize this page in concise bullet points.",
+    icon: List,
+  },
+  {
+    label: "Action items",
+    prompt: "List clear action items from this page.",
+    icon: ListChecks,
+  },
+  {
+    label: "Improve writing",
+    prompt: "Improve clarity and tone of the relevant content. Return only the revised text.",
+    icon: WandSparkles,
+  },
 ] as const;
+
+const PANEL_WIDTH = 440;
+const PANEL_HEIGHT = 292;
 
 type Phase = "input" | "loading" | "result";
 
@@ -68,18 +88,24 @@ export function InlineAi({
     if (!column) return null;
     const { from } = editor.state.selection;
     const caret = editor.view.coordsAtPos(from);
-    const width = Math.min(column.width - 8, 620);
-    const left = column.left + Math.max(0, (column.width - width) / 2);
-    const top = Math.min(caret.bottom + 4, window.innerHeight - 240);
-    return { top, left, width };
+    const width = Math.min(PANEL_WIDTH, Math.max(280, column.width - 8));
+    const left = Math.min(
+      Math.max(12, column.left),
+      window.innerWidth - width - 12,
+    );
+    const below = caret.bottom + 12;
+    const above = caret.top - 12 - PANEL_HEIGHT;
+    const top =
+      below + PANEL_HEIGHT > window.innerHeight - 12 && above > 12 ? above : below;
+    return { top: Math.max(12, top), left, width };
   }, [editor, editorColumn]);
 
   const positionAtFab = useCallback((): PanelBox => {
-    const width = Math.min(400, window.innerWidth - 32);
+    const width = Math.min(PANEL_WIDTH, window.innerWidth - 32);
     return {
       width,
-      left: window.innerWidth - width - 16,
-      top: window.innerHeight - 200,
+      left: window.innerWidth - width - 20,
+      top: Math.max(12, window.innerHeight - PANEL_HEIGHT - 76),
     };
   }, []);
 
@@ -193,17 +219,17 @@ export function InlineAi({
       <div
         role="dialog"
         aria-labelledby={labelId}
-        className="syncpad-inline-ai fixed z-[92] overflow-hidden rounded-[10px] border border-black/[0.09] bg-white shadow-[0_12px_36px_rgba(15,15,15,0.14),0_0_0_1px_rgba(15,15,15,0.03)]"
+        className="syncpad-inline-ai fixed z-[92] overflow-hidden rounded-2xl border border-black/[0.08] bg-white shadow-[0_16px_50px_rgba(15,15,15,0.16)]"
         style={{ top: box.top, left: box.left, width: box.width }}
       >
         {phase === "input" || phase === "loading" ? (
-          <div className="p-2.5">
+          <div>
             <h2 id={labelId} className="sr-only">
               Ask AI
             </h2>
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-2 px-3 pt-3 pb-2">
               <Sparkles
-                className="mb-2 size-4 shrink-0 text-[#37352f]/35"
+                className="mb-2.5 size-4 shrink-0 text-[#0d0d0d]/45"
                 strokeWidth={1.75}
               />
               <textarea
@@ -214,9 +240,9 @@ export function InlineAi({
                   setPrompt(event.target.value);
                   resizeInput(event.target);
                 }}
-                placeholder="Ask AI anything…"
+                placeholder="Ask AI to edit or write…"
                 rows={1}
-                className="max-h-32 min-h-[28px] flex-1 resize-none border-0 bg-transparent py-1 text-[15px] leading-[1.45] text-[#37352f] outline-none placeholder:text-[#37352f]/30 disabled:opacity-60"
+                className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent py-1.5 text-[15px] leading-6 text-[#0d0d0d] outline-none placeholder:text-[#0d0d0d]/35 disabled:opacity-60"
                 onKeyDown={(event) => {
                   if (event.key === "Enter" && !event.shiftKey) {
                     event.preventDefault();
@@ -228,34 +254,39 @@ export function InlineAi({
                 type="button"
                 disabled={phase === "loading" || !prompt.trim()}
                 aria-label="Send"
-                className="mb-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#37352f] text-white disabled:bg-[#37352f]/25"
+                className="mb-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0d0d0d] text-white disabled:bg-[#0d0d0d]/20"
                 onClick={() => void runAsk(prompt)}
               >
                 {phase === "loading" ? (
                   <Loader2 className="size-4 animate-spin" />
                 ) : (
-                  <ArrowUp className="size-4" strokeWidth={2} />
+                  <ArrowUp className="size-4" strokeWidth={2.25} />
                 )}
               </button>
             </div>
-            {error ? <p className="mt-2 pl-6 text-[12px] text-[#9a4034]">{error}</p> : null}
-            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 pl-6 text-[12px] text-[#37352f]/50">
-              {QUICK.map((item) => (
-                <button
-                  key={item.label}
-                  type="button"
-                  disabled={phase === "loading"}
-                  className="hover:text-[#37352f] disabled:opacity-40"
-                  onClick={() => {
-                    setPrompt(item.label);
-                    void runAsk(item.prompt);
-                  }}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-2 pl-6 text-[11px] text-[#37352f]/35">
+            {error ? <p className="px-4 pb-2 text-[13px] text-[#9a4034]">{error}</p> : null}
+            <div className="mx-3 border-t border-black/[0.06]" />
+            {phase === "loading" ? (
+              <p className="ai-thinking mx-3 my-3">Thinking</p>
+            ) : (
+              <div className="p-1.5">
+                {QUICK.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[14px] text-[#0d0d0d] hover:bg-[#f4f4f4]"
+                    onClick={() => {
+                      setPrompt(item.label);
+                      void runAsk(item.prompt);
+                    }}
+                  >
+                    <item.icon className="size-4 shrink-0 text-[#0d0d0d]/50" strokeWidth={1.75} />
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="px-3.5 pb-2.5 text-[11px] text-[#0d0d0d]/35">
               Enter to send · Esc to close
             </p>
           </div>
@@ -263,35 +294,30 @@ export function InlineAi({
 
         {phase === "result" ? (
           <div>
-            <div className="max-h-[min(45vh,280px)] overflow-y-auto px-4 py-3">
-              <p className="mb-2 text-[11px] font-medium tracking-wide text-[#37352f]/40 uppercase">
-                Preview
-              </p>
-              <div className="text-[15px] leading-[1.55] whitespace-pre-wrap text-[#37352f]">
-                {result}
-              </div>
+            <div className="max-h-[min(46vh,320px)] overflow-y-auto px-4 py-3">
+              <AssistantMarkdown text={result} />
             </div>
-            <div className="flex items-center justify-end gap-1 border-t border-black/[0.06] px-2 py-1.5">
+            <div className="flex items-center justify-end gap-1.5 border-t border-black/[0.06] px-2.5 py-2">
               <button
                 type="button"
-                className="rounded-md px-2.5 py-1.5 text-[13px] text-[#37352f]/60 hover:bg-black/[0.04]"
+                className="rounded-lg px-2.5 py-1.5 text-[13px] text-[#0d0d0d]/60 hover:bg-black/[0.04]"
                 onClick={close}
               >
                 Discard
               </button>
               <button
                 type="button"
-                className="rounded-md px-2.5 py-1.5 text-[13px] text-[#37352f]/60 hover:bg-black/[0.04]"
+                className="rounded-lg px-2.5 py-1.5 text-[13px] text-[#0d0d0d]/70 hover:bg-black/[0.04]"
                 onClick={() => {
                   setPhase("input");
                   setResult("");
                 }}
               >
-                Edit prompt
+                Try again
               </button>
               <button
                 type="button"
-                className="rounded-md bg-[#37352f] px-3 py-1.5 text-[13px] font-medium text-white hover:opacity-90"
+                className="rounded-lg bg-[#0d0d0d] px-3 py-1.5 text-[13px] font-medium text-white"
                 onClick={insertResult}
               >
                 Insert

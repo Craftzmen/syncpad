@@ -167,6 +167,7 @@ export const aiMessages = pgTable("ai_messages", {
     .references(() => aiChats.id, { onDelete: "cascade" }),
   role: text("role").$type<"user" | "assistant">().notNull(),
   content: text("content").notNull(),
+  attachments: text("attachments"),
   createdAt: timestamp("created_at", { mode: "date" }).defaultNow().notNull(),
 });
 
